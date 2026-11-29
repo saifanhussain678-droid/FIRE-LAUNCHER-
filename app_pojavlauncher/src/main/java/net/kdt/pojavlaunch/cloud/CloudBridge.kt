@@ -46,6 +46,7 @@ class CloudBridge(
     init {
         Tools.runOnUiThread {
             runCatching { activity.volumeControlStream = android.media.AudioManager.STREAM_MUSIC }
+            CloudAdsManager.attachToLauncher(activity)
         }
         CloudMusicPlayer.onStateChanged = {
             val st = CloudMusicPlayer.getStatusJson().toString()
@@ -455,6 +456,7 @@ class CloudBridge(
 
     @JavascriptInterface
     fun createInstanceWithBuild(loaderName: String, mcVersion: String, buildId: String, instanceName: String) {
+        CloudAdsManager.showInterstitialOpportunistic(activity)
         Thread({
             try {
                 val upper = loaderName.uppercase()
@@ -643,7 +645,13 @@ class CloudBridge(
                     }
                 }
 
-                PojavLaunchBridge.play(activity)
+                CloudAdsManager.showInterstitialBeforeLaunch(activity) {
+                    try {
+                        PojavLaunchBridge.play(activity)
+                    } catch (_: Throwable) {
+                        ExtraCore.setValue(ExtraConstants.LAUNCH_GAME, true)
+                    }
+                }
             } catch (t: Throwable) {
                 ExtraCore.setValue(ExtraConstants.LAUNCH_GAME, true)
             }
@@ -1069,6 +1077,9 @@ class CloudBridge(
 
     @JavascriptInterface
     fun installCloudClient(mcVersion: String, autoLaunch: Boolean) {
+        if (!autoLaunch) {
+            CloudAdsManager.showInterstitialOpportunistic(activity)
+        }
         CloudClientInstaller.installAsync(
             context = appCtx,
             mcVersion = mcVersion,
@@ -1087,5 +1098,10 @@ class CloudBridge(
                 launchGame()
             }
         )
+    }
+
+    @JavascriptInterface
+    fun triggerAdEvent() {
+        CloudAdsManager.showInterstitialOpportunistic(activity)
     }
 }

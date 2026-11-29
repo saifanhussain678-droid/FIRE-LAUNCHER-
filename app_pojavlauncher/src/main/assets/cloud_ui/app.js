@@ -1141,6 +1141,10 @@
       if (screen === "packs" && !document.getElementById("packs-grid").children.length) {
         searchModrinth(state.packKind, "", "packs-grid");
       }
+      if (screen === "client" || screen === "armory" || screen === "forge") {
+        const nb = bridge();
+        if (nb && nb.triggerAdEvent) nb.triggerAdEvent();
+      }
       if (screen === "realms" || screen === "crew") renderRealmsAndCrew();
       if (screen === "files") this.browseSub("");
       if (screen === "console") this.loadConsole();
