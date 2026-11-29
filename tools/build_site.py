@@ -25,7 +25,7 @@ VERSION = current_version()
 RELEASE_DATE = "23 Nov 2026"
 
 REPO_URL = "https://github.com/saifanhussain678-droid/FIRE-LAUNCHER-"
-CLOUD_APK_URL = "https://raw.githubusercontent.com/saifanhussain678-droid/FIRE-LAUNCHER-/39cebe7/apk/Cloud-Launcher.apk"
+CLOUD_APK_URL = "https://raw.githubusercontent.com/saifanhussain678-droid/FIRE-LAUNCHER-/dc88a64/apk/Cloud-Launcher.apk"
 RELEASES_LATEST_URL = f"{REPO_URL}/tree/arena/e6e0cc14-fire-launcher/apk"
 DOWNLOAD_PRIMARY_URL = CLOUD_APK_URL
 DOWNLOAD_ARM64_URL = CLOUD_APK_URL
@@ -46,6 +46,7 @@ NAV = [
 def head(title: str, description: str, page: str) -> str:
     canonical = SITE_URL + ("" if page == "index.html" else page)
     og_img = SITE_URL + "assets/screenshots/fire-launcher-prism-light-ui.png"
+    inline_css = (DOCS / "site.css").read_text(encoding="utf-8")
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -67,6 +68,9 @@ def head(title: str, description: str, page: str) -> str:
 <meta property="og:image:alt" content="CLOUD LAUNCHER Prism Light UI">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="site.css">
+<style>
+{inline_css}
+</style>
 </head>
 <body>
 <div class="bg" aria-hidden="true">
@@ -152,6 +156,9 @@ FOOTER = f"""
   </div>
 </footer>
 <script src="site.js"></script>
+<script>
+{(DOCS / "site.js").read_text(encoding="utf-8")}
+</script>
 </body>
 </html>
 """

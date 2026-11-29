@@ -19,6 +19,1075 @@
 <meta property="og:image:alt" content="CLOUD LAUNCHER Prism Light UI">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="site.css">
+<style>
+/* ============================================================================
+ * FIRE LAUNCHER — Official Editorial Website Stylesheet
+ * Palette: Pure White + Light Sky/Ice Blue Blended Canvas (#FFFFFF <-> #BDE3FF)
+ * Layout: 100% Transparent Frameless / Hairline Architecture (Zero Box Fill)
+ * ============================================================================ */
+
+:root {
+  /* Crisp Deep Navy-Sapphire Typography for High Contrast on White + Light Blue */
+  --ink-950: #061A33;
+  --ink-800: #0F2D52;
+  --ink-600: #2B4C73;
+  --ink-400: #55789E;
+
+  /* White + Light Blue Blended Accents */
+  --sky-600: #0284C7;
+  --sky-500: #0EA5E9;
+  --sky-400: #38BDF8;
+  --blue-600: #2563EB;
+
+  /* Delicate Hairline Rules (Zero Opaque Box Fill) */
+  --line-soft: rgba(2, 132, 199, 0.18);
+  --line-mid: rgba(2, 132, 199, 0.30);
+  --line-strong: rgba(37, 99, 235, 0.48);
+
+  --radius-lg: 22px;
+  --radius-md: 14px;
+  --radius-pill: 999px;
+  --max-wrap: 1220px;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100vh;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: var(--ink-950);
+  line-height: 1.65;
+  overflow-x: hidden;
+  /* Pure White + Light Blue Blended Spectrum:
+     Cloud White (#FFFFFF) + Whisper Ice (#F5FBFF) + Mist Sky (#E4F3FF) +
+     Powder Baby Blue (#CEE9FF) + Soft Ice Azure (#B9E0FF) */
+  background-color: #F4FAFF;
+  background-image:
+    radial-gradient(ellipse 68% 54% at 10% 8%, #FFFFFF 0%, transparent 65%),
+    radial-gradient(ellipse 60% 50% at 90% 14%, #CBE8FF 0%, transparent 64%),
+    radial-gradient(ellipse 65% 55% at 50% 38%, #FFFFFF 0%, transparent 68%),
+    radial-gradient(ellipse 58% 52% at 15% 68%, #D4EDFF 0%, transparent 64%),
+    radial-gradient(ellipse 62% 52% at 88% 76%, #E6F5FF 0%, transparent 66%),
+    linear-gradient(165deg, #FFFFFF 0%, #EEF8FF 24%, #D9EEFF 50%, #F5FBFF 76%, #CFE9FF 100%);
+  background-attachment: fixed;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+a {
+  color: var(--sky-600);
+  text-decoration: none;
+  transition: color 0.18s ease, opacity 0.18s ease;
+}
+a:hover {
+  color: var(--blue-600);
+}
+
+/* Soft Flowing White + Light-Blue Ambient Silk Waves */
+.bg {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.bg-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(85px);
+  opacity: 0.72;
+  animation: driftSky 18s ease-in-out infinite alternate;
+}
+.bg-orb.o1 {
+  width: 620px;
+  height: 620px;
+  top: -160px;
+  left: -120px;
+  background: radial-gradient(circle, #FFFFFF 0%, #D8F0FF 70%, transparent 100%);
+}
+.bg-orb.o2 {
+  width: 660px;
+  height: 660px;
+  top: 12%;
+  right: -180px;
+  background: radial-gradient(circle, #BCE3FF 0%, #E8F6FF 68%, transparent 100%);
+  animation-delay: -6s;
+}
+.bg-orb.o3 {
+  width: 580px;
+  height: 580px;
+  bottom: -160px;
+  left: 24%;
+  background: radial-gradient(circle, #FFFFFF 0%, #C9E8FF 72%, transparent 100%);
+  animation-delay: -11s;
+}
+
+.bg-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(14, 165, 233, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(14, 165, 233, 0.06) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse at 50% 30%, #000 25%, transparent 85%);
+}
+
+@keyframes driftSky {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(36px, -26px, 0) scale(1.07); }
+}
+
+.skip {
+  position: absolute;
+  left: -9999px;
+}
+.skip:focus {
+  left: 16px;
+  top: 16px;
+  z-index: 999;
+  padding: 8px 14px;
+  border: 1px solid var(--sky-500);
+  color: var(--ink-950);
+  font-weight: 800;
+}
+
+.wrap {
+  position: relative;
+  z-index: 1;
+  width: min(var(--max-wrap), calc(100% - 40px));
+  margin-inline: auto;
+}
+
+/* ============================================================================
+ * ZERO BOX BACKGROUND — PURE TRANSPARENT ARCHITECTURAL CONTAINERS
+ * ============================================================================ */
+.glass-box,
+.card,
+.hero-glass,
+.hero-showcase,
+.metric-box,
+.ui-explorer-shell,
+.sim-viewport,
+.sim-dl-bar,
+.sim-top-bar,
+.sim-bottom-dock,
+.sim-pane,
+.pastel-tile,
+.ram-card,
+.ram-card.featured,
+.ram-badge,
+.ram-tips,
+.calc-box,
+.calc-result,
+.jvm-code,
+.sys-card,
+.sys-icon,
+.table-wrap,
+.dl-card,
+.dl-card.primary-dl,
+.faq details,
+.page-hero-box,
+.footer-box {
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* ============================================================================
+ * OPEN MINIMAL HEADER / NAVBAR
+ * ============================================================================ */
+.nav {
+  position: relative;
+  z-index: 100;
+  padding: 18px 0 12px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.nav-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  background: transparent;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  color: var(--ink-950);
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  font-size: 16px;
+}
+.brand img {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 14px rgba(14, 165, 233, 0.28));
+}
+.brand small {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+  color: var(--sky-600);
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.nav-links a {
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  color: var(--ink-800);
+  font-size: 13.5px;
+  font-weight: 700;
+  border: 1px solid transparent;
+  transition: 0.18s ease;
+}
+.nav-links a:hover,
+.nav-links a[aria-current="page"] {
+  color: var(--sky-600);
+  border-color: var(--line-mid);
+}
+
+/* Buttons */
+.nav-cta, .btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 22px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(135deg, #0EA5E9 0%, #2563EB 100%);
+  color: #FFFFFF !important;
+  font-weight: 800;
+  font-size: 13.5px;
+  letter-spacing: 0.3px;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(14, 165, 233, 0.30);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.nav-cta:hover, .btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgba(37, 99, 235, 0.38);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 24px;
+  border-radius: var(--radius-pill);
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: 0.18s ease;
+}
+.btn-ghost {
+  background: transparent;
+  color: var(--ink-950);
+  border: 1.5px solid var(--line-mid);
+}
+.btn-ghost:hover {
+  border-color: var(--sky-600);
+  color: var(--sky-600);
+  transform: translateY(-2px);
+}
+
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.nav-toggle {
+  display: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--line-mid);
+  background: transparent;
+  cursor: pointer;
+  font-size: 19px;
+  font-weight: 900;
+  color: var(--ink-950);
+}
+
+/* ============================================================================
+ * EDITORIAL TYPOGRAPHY & SECTIONS
+ * ============================================================================ */
+.section {
+  padding: 56px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  border: 1px solid var(--line-mid);
+  color: var(--sky-600);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+
+h1 {
+  font-size: clamp(2.35rem, 4.8vw, 3.85rem);
+  line-height: 1.05;
+  font-weight: 900;
+  letter-spacing: -0.035em;
+  color: var(--ink-950);
+  margin-bottom: 16px;
+}
+
+h2 {
+  font-size: clamp(1.75rem, 3.4vw, 2.7rem);
+  line-height: 1.12;
+  font-weight: 900;
+  letter-spacing: -0.028em;
+  color: var(--ink-950);
+  margin-bottom: 12px;
+}
+
+h3 {
+  font-size: 1.18rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--ink-950);
+  margin-bottom: 6px;
+}
+
+.gradient-text {
+  background: linear-gradient(120deg, #0284C7 0%, #2563EB 55%, #0EA5E9 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.lede {
+  font-size: 1.08rem;
+  color: var(--ink-600);
+  max-width: 64ch;
+  margin-bottom: 24px;
+}
+
+.section-head {
+  text-align: center;
+  max-width: 780px;
+  margin: 0 auto 40px;
+}
+.section-head .lede {
+  margin-inline: auto;
+}
+
+/* ============================================================================
+ * FRAMELESS EDITORIAL HERO
+ * ============================================================================ */
+.hero {
+  padding: 48px 0 52px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 1.15fr;
+  gap: 40px;
+  align-items: center;
+}
+
+.hero-glass {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.hero-crest-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.hero-crest {
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 24px rgba(14, 165, 233, 0.32));
+}
+
+.stat-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.stat-pill {
+  padding: 5px 13px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line-mid);
+  background: transparent;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink-800);
+}
+
+.hero-showcase {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.showcase-frame {
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid var(--line-mid);
+  filter: drop-shadow(0 22px 44px rgba(14, 90, 160, 0.16));
+}
+.showcase-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 4px 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-600);
+}
+
+/* Open Typographic Metric Row */
+.metrics-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+  margin-top: 48px;
+  padding-top: 32px;
+  border-top: 1px solid var(--line-soft);
+}
+.metric-box {
+  padding: 4px 12px;
+  border-left: 2px solid var(--sky-400);
+}
+.metric-num {
+  font-size: 2.35rem;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--sky-600);
+}
+.metric-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-600);
+  margin-top: 6px;
+}
+
+/* ============================================================================
+ * TRANSPARENT INTERACTIVE ALL-UI SIMULATOR
+ * ============================================================================ */
+.ui-explorer-shell {
+  padding: 0;
+}
+
+.ui-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.ui-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 16px;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  border: 1px solid var(--line-mid);
+  color: var(--ink-800);
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: 0.18s ease;
+}
+.ui-tab-btn:hover {
+  border-color: var(--sky-600);
+  color: var(--sky-600);
+}
+.ui-tab-btn.active {
+  background: linear-gradient(135deg, #0EA5E9, #2563EB);
+  color: #FFFFFF;
+  border-color: transparent;
+  box-shadow: 0 8px 20px rgba(14, 165, 233, 0.26);
+}
+
+.sim-viewport {
+  border: 1px solid var(--line-mid);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sim-dl-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line-soft);
+  flex-wrap: wrap;
+}
+.sim-mini-btn {
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  border: 1px solid var(--line-mid);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--sky-600);
+  cursor: pointer;
+}
+.sim-progress-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(14, 165, 233, 0.16);
+  overflow: hidden;
+  margin: 5px 0 2px;
+}
+.sim-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38BDF8 0%, #0284C7 55%, #2563EB 100%);
+  transition: width 0.3s ease;
+}
+
+.sim-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line-soft);
+  flex-wrap: wrap;
+}
+
+.sim-bottom-dock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-soft);
+  flex-wrap: wrap;
+}
+
+.sim-stage-body {
+  min-height: 250px;
+  display: grid;
+  gap: 22px;
+  padding: 6px 0;
+}
+.sim-3col {
+  grid-template-columns: 0.9fr 1.15fr 1fr;
+}
+.sim-pane {
+  padding: 6px 16px;
+  border-left: 1.5px solid var(--line-mid);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pastel-grid-2x2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.pastel-tile {
+  padding: 11px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line-mid);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink-950);
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.pastel-tile:hover {
+  border-color: var(--sky-600);
+  transform: translateY(-2px);
+}
+
+/* ============================================================================
+ * OPEN 4GB / 6GB / 8GB+ RAM FPS COLUMNS + TRANSPARENT CALCULATOR
+ * ============================================================================ */
+.ram-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 32px;
+}
+
+.ram-card {
+  padding: 20px 0 8px;
+  border-top: 2px solid var(--line-mid);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ram-card.featured {
+  border-top: 3px solid var(--sky-600);
+}
+
+.ram-badge {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 900;
+  font-size: 12.5px;
+  letter-spacing: 0.5px;
+  color: var(--sky-600);
+  text-transform: uppercase;
+}
+
+.fps-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.fps-row-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink-950);
+}
+.fps-val {
+  color: var(--sky-600);
+  font-weight: 900;
+}
+.fps-bar {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(14, 165, 233, 0.16);
+  overflow: hidden;
+}
+.fps-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38BDF8, #0284C7, #2563EB);
+}
+
+.ram-tips {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line-mid);
+  font-size: 12.5px;
+  color: var(--ink-600);
+}
+
+/* Open Transparent Live FPS Calculator */
+.calc-box {
+  margin-top: 48px;
+  padding-top: 36px;
+  border-top: 1px solid var(--line-mid);
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 36px;
+  align-items: center;
+}
+.calc-controls {
+  display: grid;
+  gap: 16px;
+}
+.calc-group label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--sky-600);
+  margin-bottom: 8px;
+}
+.pill-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pill-opt {
+  padding: 8px 15px;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  border: 1px solid var(--line-mid);
+  color: var(--ink-800);
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: 0.15s ease;
+}
+.pill-opt:hover {
+  border-color: var(--sky-600);
+}
+.pill-opt.active {
+  background: linear-gradient(135deg, #0EA5E9, #2563EB);
+  color: #FFFFFF;
+  border-color: transparent;
+  box-shadow: 0 6px 16px rgba(14, 165, 233, 0.25);
+}
+
+.calc-result {
+  padding-left: 28px;
+  border-left: 2px solid var(--sky-500);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.calc-big-fps {
+  font-size: clamp(2.5rem, 4.6vw, 3.5rem);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--sky-600);
+}
+.jvm-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  border: 1px dashed var(--line-mid);
+  border-radius: 10px;
+  padding: 9px 12px;
+  color: var(--ink-950);
+  word-break: break-all;
+}
+
+/* ============================================================================
+ * OPEN EDITORIAL GRIDS, TABLES, DOWNLOAD COLUMNS & FAQ
+ * ============================================================================ */
+.grid {
+  display: grid;
+  gap: 28px 32px;
+}
+.grid-2 { grid-template-columns: repeat(2, 1fr); }
+.grid-3 { grid-template-columns: repeat(3, 1fr); }
+.grid-4 { grid-template-columns: repeat(4, 1fr); }
+
+.sys-card {
+  padding: 16px 0 4px;
+  border-top: 1px solid var(--line-mid);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sys-icon {
+  font-size: 24px;
+  line-height: 1;
+  margin-bottom: 2px;
+}
+.sys-card p, .card p {
+  font-size: 14px;
+  color: var(--ink-600);
+}
+
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+.tag {
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  border: 1px solid var(--line-mid);
+  color: var(--sky-600);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+/* Frameless Spec Table */
+.table-wrap {
+  overflow-x: auto;
+}
+table.spec-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.spec-table th, .spec-table td {
+  padding: 15px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--line-soft);
+  background: transparent !important;
+}
+.spec-table th {
+  color: var(--sky-600);
+  font-weight: 900;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.9px;
+  border-bottom: 2px solid var(--line-mid);
+}
+
+/* Frameless Download Columns */
+.dl-card {
+  padding: 20px 0 8px;
+  border-top: 2px solid var(--line-mid);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.dl-card.primary-dl {
+  border-top: 3px solid var(--sky-600);
+}
+
+/* Borderless Minimal FAQ Accordion */
+.faq {
+  display: grid;
+  gap: 0;
+  border-top: 1px solid var(--line-mid);
+}
+.faq details {
+  padding: 18px 4px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.faq summary {
+  cursor: pointer;
+  font-weight: 800;
+  font-size: 15.5px;
+  color: var(--ink-950);
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.faq summary::after {
+  content: "+";
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--sky-600);
+}
+.faq details[open] summary::after {
+  content: "−";
+}
+.faq .body {
+  margin-top: 10px;
+  color: var(--ink-600);
+  font-size: 14.5px;
+  max-width: 78ch;
+}
+
+/* Open Sub-page Header */
+.page-hero {
+  padding: 40px 0 24px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+/* Open Editorial Footer */
+.footer {
+  padding: 48px 0 44px;
+}
+.footer-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr 1fr;
+  gap: 28px;
+}
+.footer h4 {
+  font-size: 11.5px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 1.1px;
+  color: var(--sky-600);
+  margin-bottom: 12px;
+}
+.footer ul {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.footer a {
+  color: var(--ink-600);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.footer a:hover {
+  color: var(--sky-600);
+}
+.footer-bottom {
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line-soft);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--ink-400);
+}
+
+.mt-20 { margin-top: 20px; }
+.mt-32 { margin-top: 32px; }
+.center { text-align: center; }
+
+/* ============================================================================
+ * RESPONSIVE BREAKPOINTS
+ * ============================================================================ */
+@media (max-width: 1024px) {
+  .hero-grid, .calc-box { grid-template-columns: 1fr; }
+  .calc-result { padding-left: 0; padding-top: 20px; border-left: none; border-top: 2px solid var(--sky-500); }
+  .ram-grid, .grid-3, .grid-4 { grid-template-columns: repeat(2, 1fr); }
+  .metrics-strip { grid-template-columns: repeat(2, 1fr); }
+  .sim-3col { grid-template-columns: 1fr; }
+  .footer-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 720px) {
+  .nav-toggle { display: grid; place-items: center; }
+  .nav-links {
+    display: none;
+    position: absolute;
+    top: calc(100% + 1px);
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 16px 20px;
+    background: linear-gradient(180deg, #FFFFFF 0%, #E8F5FF 100%);
+    border-bottom: 1px solid var(--line-mid);
+  }
+  .nav-links.open { display: flex; }
+  .ram-grid, .grid-2, .grid-3, .grid-4, .metrics-strip, .footer-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ============================================================================
+ * CLEAN ANDROID-STYLE "DO YOU WANT TO INSTALL CLOUD LAUNCHER?" PROMPT
+ * ============================================================================ */
+.cloud-install-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(12, 34, 64, 0.42);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.cloud-install-backdrop.open {
+  display: flex;
+}
+.cloud-install-sheet {
+  width: min(410px, 100%);
+  border-radius: 26px;
+  padding: 24px 22px 20px;
+  background: linear-gradient(180deg, #FFFFFF 0%, #EDF7FF 100%);
+  border: 1.5px solid rgba(14, 165, 233, 0.34);
+  box-shadow: 0 24px 60px rgba(12, 34, 64, 0.24);
+  text-align: center;
+  animation: cloudPopIn 0.18s ease-out;
+}
+@keyframes cloudPopIn {
+  from { opacity: 0; transform: scale(0.94) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.cloud-install-icon {
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 12px;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 18px rgba(14, 165, 233, 0.35));
+}
+.cloud-install-title {
+  font-size: 19px;
+  font-weight: 900;
+  color: #0B223D;
+  line-height: 1.3;
+  margin: 0 0 6px;
+}
+.cloud-install-sub {
+  font-size: 13px;
+  font-weight: 600;
+  color: #365980;
+  margin: 0 0 14px;
+}
+.cloud-install-prog {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(14, 165, 233, 0.16);
+  overflow: hidden;
+  margin-bottom: 18px;
+}
+.cloud-install-prog-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38BDF8 0%, #0284C7 55%, #2563EB 100%);
+  transition: width 0.25s ease;
+}
+.cloud-install-actions {
+  display: flex;
+  gap: 10px;
+}
+.cloud-install-cancel {
+  flex: 1;
+  padding: 12px 16px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(14, 165, 233, 0.28);
+  background: #FFFFFF;
+  color: #1E3A5F;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.cloud-install-confirm {
+  flex: 1.25;
+  padding: 12px 18px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(135deg, #0EA5E9 0%, #0284C7 55%, #2563EB 100%);
+  color: #FFFFFF;
+  font-size: 14.5px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 24px rgba(2, 132, 199, 0.32);
+  cursor: pointer;
+}
+
+
+</style>
 </head>
 <body>
 <div class="bg" aria-hidden="true">
@@ -43,7 +1112,7 @@
       <a href="install.html">Download & Install</a>
       <a href="faq.html">FAQ</a>
     </nav>
-    <a class="nav-cta" data-direct-apk="universal" href="https://raw.githubusercontent.com/saifanhussain678-droid/FIRE-LAUNCHER-/39cebe7/apk/Cloud-Launcher.apk" download="Cloud-Launcher.apk">⬇ Direct APK</a>
+    <a class="nav-cta" data-direct-apk="universal" href="https://raw.githubusercontent.com/saifanhussain678-droid/FIRE-LAUNCHER-/dc88a64/apk/Cloud-Launcher.apk" download="Cloud-Launcher.apk">⬇ Direct APK</a>
     <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="navLinks" aria-label="Menu">☰</button>
   </div>
 </header>
@@ -114,5 +1183,488 @@
   </div>
 </footer>
 <script src="site.js"></script>
+<script>
+/* ============================================================================
+ * CLOUD LAUNCHER — Frameless Editorial Interactive Engine (Zero Box Fill)
+ * ============================================================================ */
+
+(function () {
+  if (window.__cloudSiteBooted) return;
+  window.__cloudSiteBooted = true;
+  const toggle = document.getElementById('navToggle');
+  const links = document.getElementById('navLinks');
+  if (toggle && links) {
+    toggle.addEventListener('click', () => {
+      const open = links.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', String(open));
+    });
+  }
+
+  const uiStage = document.getElementById('fireUiStage');
+  const uiTabs = document.querySelectorAll('[data-ui-tab]');
+  let dlProgress = 68;
+  let dlPaused = false;
+
+  const rowStyle = 'padding:9px 0;border-bottom:1px solid rgba(2,132,199,0.18);display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:700';
+
+  const UI_SCREENS = {
+    hq: () => `
+      <div class="sim-stage-body sim-3col">
+        <div class="sim-pane">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span class="tag">OPERATOR STUDIO</span>
+            <span style="font-size:11px;font-weight:800;color:#0284C7">● CLOUD ID ✓</span>
+          </div>
+          <div style="flex:1;display:grid;place-items:center;padding:18px 8px">
+            <div style="text-align:center">
+              <img src="assets/branding/fire-mark.png" alt="" style="width:62px;height:62px;margin:0 auto 8px;filter:drop-shadow(0 8px 18px rgba(14,165,233,0.30))">
+              <div style="font-weight:900;font-size:15px">Player_OP</div>
+              <div style="font-size:11.5px;color:#55789E">360° Interactive 3D Skin &amp; Cape Studio</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <span class="sim-mini-btn" style="flex:1;text-align:center">SKIN WARDROBE</span>
+            <span class="sim-mini-btn" style="flex:1;text-align:center">CAPES</span>
+          </div>
+        </div>
+
+        <div class="sim-pane">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span class="tag">2×2 TACTICAL DECK</span>
+            <span style="font-size:11px;font-weight:800;color:#0284C7">VULKAN · 120HZ</span>
+          </div>
+          <div class="pastel-grid-2x2">
+            <div class="pastel-tile">◉ CREW &amp; PARTY<div style="font-size:10.5px;font-weight:600;color:#55789E;margin-top:2px">Friends &amp; World Invites</div></div>
+            <div class="pastel-tile">✦ MOD ARMORY<div style="font-size:10.5px;font-weight:600;color:#55789E;margin-top:2px">Modrinth &amp; CurseForge</div></div>
+            <div class="pastel-tile">🎮 CONTROL RIG<div style="font-size:10.5px;font-weight:600;color:#55789E;margin-top:2px">Touch, Mouse &amp; Gamepad</div></div>
+            <div class="pastel-tile">⚙ RUN .JAR<div style="font-size:10.5px;font-weight:600;color:#55789E;margin-top:2px">OptiFine &amp; Forge Installer</div></div>
+          </div>
+          <div style="margin-top:auto;padding-top:10px;border-top:1px solid rgba(2,132,199,0.18);font-size:11.5px;font-weight:800;display:flex;justify-content:space-between">
+            <span>⚡ ENGINE READY · OpenJDK 21 ARM64</span>
+            <span style="color:#0284C7">MobileGlues 1.21.4</span>
+          </div>
+        </div>
+
+        <div class="sim-pane">
+          <span class="tag">ACTIVE INSTANCE &amp; RACK</span>
+          <div style="padding:8px 0;border-bottom:1.5px solid rgba(2,132,199,0.32)">
+            <div style="font-weight:900;font-size:15px">Prism PvP 1.21.4</div>
+            <div style="font-size:12px;color:#2B4C73">Fabric 0.16.9 · Sodium + Lithium + Iris · 48 Mods</div>
+          </div>
+          <div>
+            <div style="${rowStyle}"><span>🌈 Aurora Shaders Ultra</span><span style="color:#0284C7">NeoForge 1.21.1</span></div>
+            <div style="${rowStyle};border-bottom:none"><span>⚔️ Competitive Bedwars</span><span style="color:#0284C7">1.8.9 OptiFine</span></div>
+          </div>
+        </div>
+      </div>`,
+
+    downloader: () => `
+      <div class="sim-stage-body" style="grid-template-columns:1fr 1fr">
+        <div class="sim-pane">
+          <span class="tag">TOP FLOATING DOWNLOAD ENGINE</span>
+          <h3>Relocated Top Downloading Bar</h3>
+          <p style="font-size:13px;color:#2B4C73">Pause, Cancel &amp; Sub-Task Drawer sit on the Left; smooth sky-blue gradient progress bar + live MB/s speed + ETA sit in the Center; bold % readout sits on the Right.</p>
+          <div>
+            <div style="${rowStyle}"><span>✓ OpenJDK 21 ARM64 Runtime</span><span style="color:#0284C7">SHA-1 Verified</span></div>
+            <div style="${rowStyle}"><span>⟳ Minecraft 1.21.4 + 208 Libraries</span><span style="color:#0284C7">24.8 MB/s</span></div>
+            <div style="${rowStyle};border-bottom:none"><span>⟳ Sodium 0.6.5 + Fabric API</span><span style="color:#0284C7">Auto-Resolved</span></div>
+          </div>
+        </div>
+        <div class="sim-pane">
+          <span class="tag">MOD &amp; MODPACK INSTALL QUEUE</span>
+          <h3>Background Multi-File Queue</h3>
+          <p style="font-size:13px;color:#2B4C73">Install 10+ mods or a 150-mod CurseForge/Modrinth pack in the background while editing controls or skins.</p>
+          <div style="padding-top:8px;border-top:1px solid rgba(2,132,199,0.22);display:grid;gap:6px">
+            <div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:900"><span>Complementary Reimagined v5.3</span><span style="color:#0284C7">92%</span></div>
+            <div class="sim-progress-track"><div class="sim-progress-fill" style="width:92%"></div></div>
+            <div style="font-size:11.5px;color:#55789E">Target: Prism PvP 1.21.4 + Aurora Shaders</div>
+          </div>
+        </div>
+      </div>`,
+
+    vault: () => `
+      <div class="sim-stage-body" style="grid-template-columns:1.1fr 0.9fr">
+        <div class="sim-pane">
+          <span class="tag">INSTANCE VAULT</span>
+          <h3>Isolated Per-Instance Worlds, Mods &amp; Renderers</h3>
+          <div>
+            <div style="${rowStyle}"><b>💎 Prism PvP 1.21.4</b><span>Fabric · Java 21 · MobileGlues</span></div>
+            <div style="${rowStyle}"><b>🔥 RLCraft Mobile</b><span>Forge 1.12.2 · Java 8 · GL4ES</span></div>
+            <div style="${rowStyle};border-bottom:none"><b>⚡ Cobblemon 1.21.1</b><span>NeoForge · Java 21 · Vulkan Zink</span></div>
+          </div>
+        </div>
+        <div class="sim-pane">
+          <span class="tag">+ FORGE INSTANCE CREATOR</span>
+          <h3>1-Click Version &amp; Loader Builder</h3>
+          <p style="font-size:13px;color:#2B4C73">Every release from Minecraft 1.0 to 1.21.4+ &amp; Snapshots with automatic loader installation:</p>
+          <div class="tag-row">
+            <span class="tag">Vanilla</span><span class="tag">Fabric</span><span class="tag">Quilt</span><span class="tag">Forge</span><span class="tag">NeoForge</span><span class="tag">OptiFine</span><span class="tag">Legacy Fabric</span><span class="tag">BTA 1.7.3</span>
+          </div>
+        </div>
+      </div>`,
+
+    armory: () => `
+      <div class="sim-stage-body" style="grid-template-columns:repeat(3,1fr)">
+        <div class="sim-pane">
+          <span class="tag">MODRINTH + CURSEFORGE</span>
+          <h3>⚡ Sodium + Lithium</h3>
+          <p style="font-size:13px;color:#2B4C73">2.5× to 3.5× higher FPS on 4GB, 6GB &amp; 8GB phones. Auto-selects exact Minecraft &amp; Loader version.</p>
+          <span class="sim-mini-btn" style="margin-top:auto;text-align:center">1-TAP INSTALL ✓</span>
+        </div>
+        <div class="sim-pane">
+          <span class="tag">SHADERPACKS</span>
+          <h3>🌈 Iris + Complementary</h3>
+          <p style="font-size:13px;color:#2B4C73">Real-time water reflections, volumetric clouds &amp; dynamic shadows via MobileGlues OpenGL 4.x.</p>
+          <span class="sim-mini-btn" style="margin-top:auto;text-align:center">1-TAP INSTALL ✓</span>
+        </div>
+        <div class="sim-pane">
+          <span class="tag">FULL MODPACKS</span>
+          <h3>📦 .mrpack &amp; CurseForge ZIP</h3>
+          <p style="font-size:13px;color:#2B4C73">Search &amp; install complete modpacks with parallel multi-file download &amp; override extraction.</p>
+          <span class="sim-mini-btn" style="margin-top:auto;text-align:center">BROWSE PACKS →</span>
+        </div>
+      </div>`,
+
+    client: () => `
+      <div class="sim-stage-body" style="grid-template-columns:1.1fr 0.9fr">
+        <div class="sim-pane">
+          <span class="tag">BUILT-IN CLOUD CLIENT HUD</span>
+          <h3>Competitive PvP &amp; FPS Overlay Suite</h3>
+          <div class="pastel-grid-2x2">
+            <div class="pastel-tile">FPS &amp; Frame-Time Pill</div>
+            <div class="pastel-tile">RGB Keystrokes + CPS</div>
+            <div class="pastel-tile">ToggleSprint &amp; Zoom</div>
+            <div class="pastel-tile">Armor HUD &amp; Crosshair</div>
+          </div>
+        </div>
+        <div class="sim-pane">
+          <span class="tag">IN-GAME RECORDER &amp; MENU</span>
+          <h3>🎥 1080p60 Screen + Internal Audio Recorder</h3>
+          <p style="font-size:13px;color:#2B4C73">Tap the floating in-game CLOUD LAUNCHER crystal flame button to record lag-free MP4 gameplay with internal game sound, live FPS counter, and instant log overlay.</p>
+        </div>
+      </div>`,
+
+    controls: () => `
+      <div class="sim-stage-body" style="grid-template-columns:1fr 1fr">
+        <div class="sim-pane">
+          <span class="tag">TOUCH &amp; GYRO STUDIO</span>
+          <h3>11 Animated Control Themes + Custom Macros</h3>
+          <p style="font-size:13px;color:#2B4C73">Drag, resize, set opacity, bind multi-key combos, customize virtual mouse cursor PNG/SVG, and enable precision Gyroscope aiming.</p>
+          <div class="tag-row"><span class="tag">Aurora</span><span class="tag">Comet</span><span class="tag">Nebula</span><span class="tag">Galaxy</span><span class="tag">Stardust</span></div>
+        </div>
+        <div class="sim-pane">
+          <span class="tag">GAMEPAD + KEYBOARD/MOUSE</span>
+          <h3>Xbox, DualSense PS5 &amp; USB/BT Mouse Lock</h3>
+          <p style="font-size:13px;color:#2B4C73">Full native pointer capture for USB OTG / Bluetooth mice &amp; keyboards plus customizable analog deadzones for Bluetooth controllers.</p>
+        </div>
+      </div>`,
+
+    renderers: () => `
+      <div class="sim-stage-body" style="grid-template-columns:1fr 1fr">
+        <div class="sim-pane">
+          <span class="tag">12 GRAPHICS RENDERERS</span>
+          <h3>MobileGlues, Vulkan Zink, Turnip &amp; GL4ES</h3>
+          <p style="font-size:13px;color:#2B4C73">Pick a global renderer or override per instance. Supports OpenGL 4.6 translation over Vulkan for modern Minecraft 1.21.4 + Iris Shaders.</p>
+          <div class="tag-row"><span class="tag">MobileGlues</span><span class="tag">Vulkan Zink</span><span class="tag">Holy GL4ES</span><span class="tag">VirGL</span><span class="tag">ANGLE</span></div>
+        </div>
+        <div class="sim-pane">
+          <span class="tag">CUSTOM GPU DRIVER IMPORTER</span>
+          <h3>Import Adreno / Freedreno Turnip .ZIP Drivers</h3>
+          <p style="font-size:13px;color:#2B4C73">Snapdragon users can import custom Mesa Turnip Vulkan drivers directly in Settings → Video for massive shader stability &amp; +40% extra FPS.</p>
+        </div>
+      </div>`,
+
+    accounts: () => `
+      <div class="sim-stage-body" style="grid-template-columns:1fr 1fr">
+        <div class="sim-pane">
+          <span class="tag">ACCOUNTS &amp; SKIN WARDROBE</span>
+          <h3>Microsoft OAuth, Ely.by &amp; Offline Profiles</h3>
+          <p style="font-size:13px;color:#2B4C73">Sign in securely with official Microsoft Xbox Live tokens, Ely.by skin servers, or instant Offline usernames — with full 3D Skin &amp; Cape preview.</p>
+        </div>
+        <div class="sim-pane">
+          <span class="tag">FILES, CODE EDITOR &amp; LOGS</span>
+          <h3>Built-In File Manager + Crash Log Analyzer</h3>
+          <p style="font-size:13px;color:#2B4C73">Edit options.txt &amp; mod configs with line numbers &amp; search/replace, zip/unzip worlds, share crash logs in 1 tap, and show live status on Discord Rich Presence.</p>
+        </div>
+      </div>`
+  };
+
+  function renderUiScreen(key) {
+    if (!uiStage || !UI_SCREENS[key]) return;
+    uiStage.innerHTML = UI_SCREENS[key]();
+    uiTabs.forEach((b) => b.classList.toggle('active', b.dataset.uiTab === key));
+  }
+
+  if (uiStage && uiTabs.length) {
+    uiTabs.forEach((btn) => {
+      btn.addEventListener('click', () => renderUiScreen(btn.dataset.uiTab));
+    });
+    renderUiScreen('hq');
+  }
+
+  const simFill = document.getElementById('simDlFill');
+  const simPct = document.getElementById('simDlPct');
+  const simPause = document.getElementById('simDlPause');
+  if (simPause) {
+    simPause.addEventListener('click', () => {
+      dlPaused = !dlPaused;
+      simPause.textContent = dlPaused ? '▶ Resume' : '⏸ Pause';
+    });
+  }
+  if (simFill && simPct) {
+    setInterval(() => {
+      if (dlPaused) return;
+      dlProgress = dlProgress >= 100 ? 18 : dlProgress + 2;
+      simFill.style.width = dlProgress + '%';
+      simPct.textContent = dlProgress + '%';
+    }, 950);
+  }
+
+  // Interactive RAM & FPS Performance Calculator
+  const calcState = { ram: '6', soc: 'mid', mode: 'sodium' };
+
+  const RAM_PROFILES = {
+    '4': {
+      heap: '1792 MB (1.75 GB)',
+      chunks: '6 – 8 Chunks',
+      renderer: 'MobileGlues (Fast) / Holy GL4ES',
+      baseFps: 95,
+      jvm: '-Xms1792M -Xmx1792M -XX:+UseG1GC -XX:MaxGCPauseMillis=50 -Dsodium.checks.issue2561=false'
+    },
+    '6': {
+      heap: '3072 MB (3.0 GB)',
+      chunks: '10 – 12 Chunks',
+      renderer: 'MobileGlues (OpenGL 4.x / Vulkan)',
+      baseFps: 155,
+      jvm: '-Xms3072M -Xmx3072M -XX:+UseG1GC -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 -XX:MaxGCPauseMillis=45'
+    },
+    '8': {
+      heap: '4352 MB (4.25 GB)',
+      chunks: '12 – 16 Chunks · 120Hz Mode ON',
+      renderer: 'MobileGlues Vulkan + Custom Turnip Driver',
+      baseFps: 245,
+      jvm: '-Xms4352M -Xmx4352M -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=35 -XX:G1HeapRegionSize=16M'
+    },
+    '12': {
+      heap: '6144 MB (6.0 GB)',
+      chunks: '16 – 22 Chunks · 120Hz/144Hz Unlocked',
+      renderer: 'MobileGlues Ultra / Turnip + Vulkan Zink',
+      baseFps: 320,
+      jvm: '-Xms6144M -Xmx6144M -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=30 -XX:G1HeapRegionSize=32M'
+    }
+  };
+
+  const SOC_MULT = { budget: 0.72, mid: 1.0, flagship: 1.38 };
+  const MODE_MULT = {
+    pvp: 1.35,
+    sodium: 1.0,
+    vanilla: 0.62,
+    shaders: 0.42,
+    modpack: 0.48
+  };
+
+  function updateCalculator() {
+    const fpsOut = document.getElementById('calcFpsOut');
+    if (!fpsOut) return;
+    const prof = RAM_PROFILES[calcState.ram];
+    const mult = SOC_MULT[calcState.soc] * MODE_MULT[calcState.mode];
+    const avg = Math.round(prof.baseFps * mult);
+    const low = Math.max(24, Math.round(avg * 0.72));
+    const peak = Math.round(avg * 1.22);
+
+    fpsOut.textContent = `${avg} – ${peak} FPS`;
+    document.getElementById('calcLowOut').textContent = `1% Low: ~${low} FPS · Smooth Frame Pacing`;
+    document.getElementById('calcHeapOut').textContent = prof.heap;
+    document.getElementById('calcChunksOut').textContent = prof.chunks;
+    document.getElementById('calcRendererOut').textContent = prof.renderer;
+    document.getElementById('calcJvmOut').textContent = prof.jvm;
+  }
+
+  document.querySelectorAll('[data-calc-group]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const group = btn.dataset.calcGroup;
+      const val = btn.dataset.calcVal;
+      calcState[group] = val;
+      document.querySelectorAll(`[data-calc-group="${group}"]`).forEach((b) => {
+        b.classList.toggle('active', b === btn);
+      });
+      updateCalculator();
+    });
+  });
+
+  const copyJvmBtn = document.getElementById('copyJvmBtn');
+  if (copyJvmBtn) {
+    copyJvmBtn.addEventListener('click', () => {
+      const code = document.getElementById('calcJvmOut')?.textContent || '';
+      if (navigator.clipboard && code) {
+        navigator.clipboard.writeText(code);
+        copyJvmBtn.textContent = '✓ Copied JVM Flags!';
+        setTimeout(() => { copyJvmBtn.textContent = '📋 Copy Best JVM Flags'; }, 1800);
+      }
+    });
+  }
+
+  // 1-Tap Copy for 4GB / 6GB / 8GB+ Best Settings Preset Cards
+  document.querySelectorAll('[data-copy-preset]').forEach((btn) => {
+    const orig = btn.textContent;
+    btn.addEventListener('click', () => {
+      const tier = btn.dataset.copyPreset;
+      const flags = RAM_PROFILES[tier]?.jvm || RAM_PROFILES['6'].jvm;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(flags);
+        btn.textContent = `✓ Copied ${tier}GB Boost Flags!`;
+        setTimeout(() => { btn.textContent = orig; }, 1800);
+      }
+    });
+  });
+
+  // Clean Blue + White "Do you want to install Cloud Launcher?" Direct APK Installer Prompt
+  let installModal = document.getElementById('cloudInstallBackdrop');
+  if (!installModal) {
+    installModal = document.createElement('div');
+    installModal.id = 'cloudInstallBackdrop';
+    installModal.className = 'cloud-install-backdrop';
+    installModal.innerHTML = `
+      <div class="cloud-install-sheet" role="dialog" aria-modal="true" aria-labelledby="cloudInstallTitle">
+        <img src="assets/branding/fire-launcher-logo.png" alt="Cloud Launcher" class="cloud-install-icon">
+        <h3 class="cloud-install-title" id="cloudInstallTitle">Do you want to install Cloud Launcher?</h3>
+        <p class="cloud-install-sub" id="cloudInstallStatus">Cloud-Launcher.apk · Verified Android Package</p>
+        <div class="cloud-install-prog"><div class="cloud-install-prog-fill" id="cloudInstallFill" style="width:100%"></div></div>
+        <div class="cloud-install-actions">
+          <button type="button" class="cloud-install-cancel" id="cloudInstallCancelBtn">Cancel</button>
+          <a class="cloud-install-confirm" id="cloudInstallConfirmBtn" href="#" download="Cloud-Launcher.apk">Install</a>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(installModal);
+  }
+
+  const cancelInstallBtn = document.getElementById('cloudInstallCancelBtn');
+  const confirmInstallBtn = document.getElementById('cloudInstallConfirmBtn');
+  const installStatusEl = document.getElementById('cloudInstallStatus');
+  const installFillEl = document.getElementById('cloudInstallFill');
+
+  if (cancelInstallBtn) {
+    cancelInstallBtn.addEventListener('click', () => {
+      installModal.classList.remove('open');
+    });
+  }
+  installModal.addEventListener('click', (e) => {
+    if (e.target === installModal) installModal.classList.remove('open');
+  });
+
+  function triggerDirectApkDownload(apkUrl) {
+    const hiddenFrame = document.createElement('iframe');
+    hiddenFrame.style.display = 'none';
+    hiddenFrame.src = apkUrl;
+    document.body.appendChild(hiddenFrame);
+    setTimeout(() => { try { hiddenFrame.remove(); } catch (_) {} }, 45000);
+  }
+
+  document.querySelectorAll('[data-direct-apk]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      const targetUrl = btn.getAttribute('href');
+      if (!targetUrl) return;
+      e.preventDefault();
+      if (confirmInstallBtn) confirmInstallBtn.setAttribute('href', targetUrl);
+      if (installStatusEl) installStatusEl.textContent = 'Downloading Cloud-Launcher.apk · Tap Install to install';
+      if (installFillEl) {
+        installFillEl.style.width = '35%';
+        setTimeout(() => { installFillEl.style.width = '78%'; }, 260);
+        setTimeout(() => {
+          installFillEl.style.width = '100%';
+          if (installStatusEl) installStatusEl.textContent = 'Cloud-Launcher.apk · Ready to install';
+        }, 700);
+      }
+      installModal.classList.add('open');
+      // Start direct APK download immediately on first tap!
+      triggerDirectApkDownload(targetUrl);
+    });
+  });
+
+  if (confirmInstallBtn) {
+    confirmInstallBtn.addEventListener('click', () => {
+      if (installStatusEl) installStatusEl.textContent = 'Opening Cloud-Launcher.apk installer...';
+      setTimeout(() => { installModal.classList.remove('open'); }, 900);
+    });
+  }
+
+  // Interactive Real FPS Display Box Demo (Green / Yellow / Red + Settings ON/OFF)
+  const fpsDemoState = { on: true, fps: 144, renderer: 'MobileGlues' };
+  const liveBox = document.getElementById('liveRealFpsBox');
+  const liveHidden = document.getElementById('liveRealFpsHiddenMsg');
+  const liveBar = document.getElementById('liveRealFpsBar');
+  const liveFpsVal = document.getElementById('liveRealFpsVal');
+  const liveRenVal = document.getElementById('liveRealRendererVal');
+  const liveMsVal = document.getElementById('liveRealMsVal');
+  const btnOn = document.getElementById('fpsToggleOnBtn');
+  const btnOff = document.getElementById('fpsToggleOffBtn');
+
+  function colorForFps(fps) {
+    if (fps >= 60) return '#22C55E'; // Green
+    if (fps >= 30) return '#FACC15'; // Yellow
+    return '#EF4444';                // Red
+  }
+
+  function renderRealFpsDemo() {
+    if (!liveBox) return;
+    if (!fpsDemoState.on) {
+      liveBox.style.display = 'none';
+      if (liveHidden) liveHidden.style.display = 'block';
+      return;
+    }
+    liveBox.style.display = 'inline-flex';
+    if (liveHidden) liveHidden.style.display = 'none';
+    const col = colorForFps(fpsDemoState.fps);
+    const ms = (1000 / Math.max(1, fpsDemoState.fps)).toFixed(1) + ' ms';
+    liveBox.style.borderColor = col;
+    if (liveBar) liveBar.style.background = col;
+    if (liveFpsVal) {
+      liveFpsVal.textContent = String(fpsDemoState.fps);
+      liveFpsVal.style.color = col;
+    }
+    if (liveRenVal) liveRenVal.textContent = fpsDemoState.renderer;
+    if (liveMsVal) {
+      liveMsVal.textContent = ms;
+      liveMsVal.style.color = col;
+    }
+  }
+
+  if (btnOn && btnOff) {
+    btnOn.addEventListener('click', () => {
+      fpsDemoState.on = true;
+      btnOn.classList.add('active');
+      btnOff.classList.remove('active');
+      renderRealFpsDemo();
+    });
+    btnOff.addEventListener('click', () => {
+      fpsDemoState.on = false;
+      btnOff.classList.add('active');
+      btnOn.classList.remove('active');
+      renderRealFpsDemo();
+    });
+  }
+
+  document.querySelectorAll('[data-fps-demo]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      fpsDemoState.fps = parseInt(btn.dataset.fpsDemo, 10) || 60;
+      document.querySelectorAll('[data-fps-demo]').forEach((b) => b.classList.toggle('active', b === btn));
+      renderRealFpsDemo();
+    });
+  });
+
+  document.querySelectorAll('[data-fps-renderer]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      fpsDemoState.renderer = btn.dataset.fpsRenderer || 'MobileGlues';
+      document.querySelectorAll('[data-fps-renderer]').forEach((b) => b.classList.toggle('active', b === btn));
+      renderRealFpsDemo();
+    });
+  });
+
+  renderRealFpsDemo();
+  updateCalculator();
+})();
+
+</script>
 </body>
 </html>

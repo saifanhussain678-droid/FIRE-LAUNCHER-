@@ -3,6 +3,8 @@
  * ============================================================================ */
 
 (function () {
+  if (window.__cloudSiteBooted) return;
+  window.__cloudSiteBooted = true;
   const toggle = document.getElementById('navToggle');
   const links = document.getElementById('navLinks');
   if (toggle && links) {
