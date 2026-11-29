@@ -29,15 +29,18 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Official Start.io Monetization Integration for Cloud Launcher (App ID: 210869947).
- * Runs strictly inside the :launcher process (LauncherActivity) so Minecraft (:game) has zero FPS drop.
+ * Shows an immediate App-Open Fullscreen Ad when LauncherActivity opens, mounts a live
+ * Top Banner / Native Ad, and shows Fullscreen Interstitials on IGNITE & section switches.
+ * Strictly isolated to :launcher process so Minecraft (:game) keeps 100% FPS.
  */
 object CloudAdsManager {
     const val STARTIO_APP_ID = "210869947"
 
     private const val BANNER_CONTAINER_TAG = "cloud_startio_banner_box"
-    private const val INTERSTITIAL_COOLDOWN_MS = 40_000L
+    private const val INTERSTITIAL_COOLDOWN_MS = 30_000L
 
     @Volatile private var sdkInitialized = false
+    @Volatile private var launchOpenAdShownThisSession = false
     private var interstitialAd: StartAppAd? = null
     private var interstitialReady = false
     private var lastInterstitialShownAt = 0L
@@ -58,15 +61,101 @@ object CloudAdsManager {
                 if (!sdkInitialized) {
                     StartAppSDK.setTestAdsEnabled(false)
                     runCatching { StartAppAd.disableSplash() }
-                    runCatching { StartAppAd.disableAutoInterstitial() }
-                    StartAppSDK.init(activity.applicationContext, STARTIO_APP_ID, false)
-                    runCatching { StartAppSDK.enableReturnAds(false) }
+                    StartAppSDK.init(activity.applicationContext, STARTIO_APP_ID, true)
+                    runCatching { StartAppSDK.enableReturnAds(true) }
+                    runCatching {
+                        StartAppSDK.setUserConsent(
+                            activity.applicationContext,
+                            "pas",
+                            System.currentTimeMillis(),
+                            true
+                        )
+                    }
                     sdkInitialized = true
                 }
                 attachedActivityRef = WeakReference(activity)
                 mountBannerBar(activity)
-                preloadInterstitial(activity)
+
+                if (!launchOpenAdShownThisSession) {
+                    showAppOpenAdWithRetry(activity, 0)
+                } else {
+                    preloadInterstitial(activity)
+                }
             } catch (_: Throwable) {
+            }
+        }
+    }
+
+    /**
+     * Immediately loads and displays a Fullscreen Interstitial Ad when Cloud Launcher opens.
+     * Retries automatically if Start.io MetaData handshake is still warming up on first install.
+     */
+    private fun showAppOpenAdWithRetry(activity: Activity, attempt: Int) {
+        if (activity.isFinishing || activity.isDestroyed || launchOpenAdShownThisSession) return
+        try {
+            val openAd = StartAppAd(activity)
+            openAd.loadAd(StartAppAd.AdMode.AUTOMATIC, object : AdEventListener {
+                override fun onReceiveAd(loaded: Ad) {
+                    mainHandler.post {
+                        if (activity.isFinishing || activity.isDestroyed || launchOpenAdShownThisSession) {
+                            interstitialAd = openAd
+                            interstitialReady = true
+                            return@post
+                        }
+                        launchOpenAdShownThisSession = true
+                        lastInterstitialShownAt = System.currentTimeMillis()
+                        val shown = openAd.showAd(object : AdDisplayListener {
+                            override fun adHidden(displayedAd: Ad) {
+                                preloadInterstitial(activity)
+                            }
+
+                            override fun adDisplayed(displayedAd: Ad) {}
+                            override fun adClicked(displayedAd: Ad) {}
+                            override fun adNotDisplayed(displayedAd: Ad) {
+                                launchOpenAdShownThisSession = false
+                                if (attempt < 3) {
+                                    mainHandler.postDelayed({
+                                        showAppOpenAdWithRetry(activity, attempt + 1)
+                                    }, 2500L)
+                                } else {
+                                    preloadInterstitial(activity)
+                                }
+                            }
+                        })
+                        if (!shown) {
+                            launchOpenAdShownThisSession = false
+                            if (attempt < 3) {
+                                mainHandler.postDelayed({
+                                    showAppOpenAdWithRetry(activity, attempt + 1)
+                                }, 2500L)
+                            } else {
+                                preloadInterstitial(activity)
+                            }
+                        }
+                    }
+                }
+
+                override fun onFailedToReceiveAd(failed: Ad?) {
+                    if (attempt < 4 && !activity.isFinishing && !activity.isDestroyed) {
+                        val delayMs = when (attempt) {
+                            0 -> 1800L
+                            1 -> 3500L
+                            2 -> 6000L
+                            else -> 10000L
+                        }
+                        mainHandler.postDelayed({
+                            showAppOpenAdWithRetry(activity, attempt + 1)
+                        }, delayMs)
+                    } else {
+                        preloadInterstitial(activity)
+                    }
+                }
+            })
+        } catch (_: Throwable) {
+            if (attempt < 3) {
+                mainHandler.postDelayed({
+                    showAppOpenAdWithRetry(activity, attempt + 1)
+                }, 2500L)
             }
         }
     }
@@ -90,7 +179,7 @@ object CloudAdsManager {
                 setColor(Color.parseColor("#EEFFFFFF"))
                 setStroke(dp(activity, 1f), Color.parseColor("#5538BDF8"))
             }
-            elevation = dp(activity, 8f).toFloat()
+            elevation = dp(activity, 10f).toFloat()
             visibility = View.GONE
         }
 
@@ -107,12 +196,11 @@ object CloudAdsManager {
             setPadding(dp(activity, 6f), dp(activity, 4f), dp(activity, 4f), dp(activity, 4f))
             setOnClickListener {
                 outer.visibility = View.GONE
-                // Re-show gently after 90 seconds if user continues browsing launcher
                 mainHandler.postDelayed({
                     if (!activity.isFinishing && !activity.isDestroyed) {
-                        loadBannerIntoSlot(activity, outer, adSlot)
+                        loadBannerIntoSlot(activity, outer, adSlot, 0)
                     }
-                }, 90_000L)
+                }, 60_000L)
             }
         }
         outer.addView(closeBtn, LinearLayout.LayoutParams(
@@ -129,19 +217,21 @@ object CloudAdsManager {
         }
         root.addView(outer, rootLp)
 
-        loadBannerIntoSlot(activity, outer, adSlot)
+        loadBannerIntoSlot(activity, outer, adSlot, 0)
     }
 
-    private fun loadBannerIntoSlot(activity: Activity, outer: View, adSlot: FrameLayout) {
+    private fun loadBannerIntoSlot(activity: Activity, outer: View, adSlot: FrameLayout, attempt: Int) {
+        if (activity.isFinishing || activity.isDestroyed) return
         try {
             adSlot.removeAllViews()
             val bannerView = Banner(activity, object : BannerListener {
                 override fun onReceiveAd(banner: View) {
                     outer.visibility = View.VISIBLE
+                    outer.bringToFront()
                 }
 
                 override fun onFailedToReceiveAd(banner: View) {
-                    loadNativeFallbackIntoSlot(activity, outer, adSlot)
+                    loadNativeFallbackIntoSlot(activity, outer, adSlot, attempt)
                 }
 
                 override fun onImpression(banner: View) {}
@@ -156,22 +246,27 @@ object CloudAdsManager {
                 )
             )
         } catch (_: Throwable) {
-            loadNativeFallbackIntoSlot(activity, outer, adSlot)
+            loadNativeFallbackIntoSlot(activity, outer, adSlot, attempt)
         }
     }
 
-    private fun loadNativeFallbackIntoSlot(activity: Activity, outer: View, adSlot: FrameLayout) {
+    private fun loadNativeFallbackIntoSlot(activity: Activity, outer: View, adSlot: FrameLayout, attempt: Int) {
+        if (activity.isFinishing || activity.isDestroyed) return
         try {
             val prefs = NativeAdPreferences().apply {
                 isAutoBitmapDownload = true
                 adsNumber = 1
             }
             val nativeAd = StartAppNativeAd(activity.applicationContext)
+            @Suppress("DEPRECATION")
             nativeAd.loadAd(prefs, object : AdEventListener {
                 override fun onReceiveAd(ad: Ad) {
                     val list = nativeAd.nativeAds
                     val details = if (list != null && list.isNotEmpty()) list[0] else null
-                    if (details == null) return
+                    if (details == null) {
+                        scheduleBannerRetry(activity, outer, adSlot, attempt)
+                        return
+                    }
 
                     mainHandler.post {
                         if (activity.isFinishing || activity.isDestroyed) return@post
@@ -196,7 +291,7 @@ object CloudAdsManager {
                             orientation = LinearLayout.VERTICAL
                         }
                         val titleTv = TextView(activity).apply {
-                            text = "AD · " + (details.title ?: "Sponsored")
+                            text = "AD · " + details.title
                             setTextColor(Color.parseColor("#0F172A"))
                             setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
                             typeface = Typeface.DEFAULT_BOLD
@@ -204,7 +299,7 @@ object CloudAdsManager {
                             ellipsize = TextUtils.TruncateAt.END
                         }
                         val descTv = TextView(activity).apply {
-                            text = details.description ?: "Tap to view offer"
+                            text = details.description
                             setTextColor(Color.parseColor("#475569"))
                             setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
                             maxLines = 1
@@ -215,7 +310,7 @@ object CloudAdsManager {
                         row.addView(textCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
                         val cta = TextView(activity).apply {
-                            text = (details.callToAction ?: "OPEN").uppercase()
+                            text = details.callToAction.uppercase()
                             setTextColor(Color.WHITE)
                             setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
                             typeface = Typeface.DEFAULT_BOLD
@@ -237,13 +332,29 @@ object CloudAdsManager {
                         ))
                         details.registerViewForInteraction(row)
                         outer.visibility = View.VISIBLE
+                        outer.bringToFront()
                     }
                 }
 
-                override fun onFailedToReceiveAd(ad: Ad?) {}
+                override fun onFailedToReceiveAd(ad: Ad?) {
+                    scheduleBannerRetry(activity, outer, adSlot, attempt)
+                }
             })
         } catch (_: Throwable) {
+            scheduleBannerRetry(activity, outer, adSlot, attempt)
         }
+    }
+
+    private fun scheduleBannerRetry(activity: Activity, outer: View, adSlot: FrameLayout, attempt: Int) {
+        if (attempt >= 4 || activity.isFinishing || activity.isDestroyed) return
+        val delayMs = when (attempt) {
+            0 -> 2200L
+            1 -> 5000L
+            else -> 10000L
+        }
+        mainHandler.postDelayed({
+            loadBannerIntoSlot(activity, outer, adSlot, attempt + 1)
+        }, delayMs)
     }
 
     fun preloadInterstitial(activity: Activity) {
@@ -267,10 +378,6 @@ object CloudAdsManager {
         }
     }
 
-    /**
-     * Shows a fullscreen Start.io interstitial ad before launching Minecraft (if loaded),
-     * then immediately continues into the game once closed. Never blocks if offline/unloaded.
-     */
     fun showInterstitialBeforeLaunch(activity: Activity, onContinue: () -> Unit) {
         mainHandler.post {
             val done = AtomicBoolean(false)
@@ -292,7 +399,6 @@ object CloudAdsManager {
                         }
 
                         override fun adDisplayed(displayedAd: Ad) {}
-
                         override fun adClicked(displayedAd: Ad) {}
 
                         override fun adNotDisplayed(displayedAd: Ad) {
@@ -304,7 +410,6 @@ object CloudAdsManager {
                         preloadInterstitial(activity)
                         finishOnce()
                     } else {
-                        // Safety fallback so game launch can never stall
                         mainHandler.postDelayed({ finishOnce() }, 15_000L)
                     }
                 } else {
@@ -317,10 +422,6 @@ object CloudAdsManager {
         }
     }
 
-    /**
-     * Opportunistically displays a Start.io interstitial on Cloud Client / Mod / Instance installs
-     * with a 40-second cooldown.
-     */
     fun showInterstitialOpportunistic(activity: Activity) {
         mainHandler.post {
             try {

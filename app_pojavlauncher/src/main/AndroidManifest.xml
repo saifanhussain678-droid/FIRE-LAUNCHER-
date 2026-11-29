@@ -234,7 +234,7 @@
             android:value="210869947" />
         <meta-data
             android:name="com.startapp.sdk.RETURN_ADS_ENABLED"
-            android:value="false" />
+            android:value="true" />
         <meta-data
             android:name="com.startapp.sdk.SPLASH_ENABLED"
             android:value="false" />
