@@ -49,6 +49,36 @@ def tinted(img: Image.Image, t) -> Image.Image:
     return img
 
 
+def jpg_data(img: Image.Image, q=90) -> str:
+    buf = io.BytesIO()
+    img.convert("RGB").save(buf, "JPEG", quality=q, optimize=True, progressive=True)
+    return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
+def cherry_bg():
+    """Background picture + sway mask (R = cherry leaves, G = grass, B = sky) for the Nemesis UI."""
+    from PIL import ImageFilter
+    bg = Image.open(HERE / "art" / "cherry_grove_bg.png").convert("RGB")
+    sm = bg.resize((bg.width // 2, bg.height // 2), Image.BILINEAR)
+    W, H = sm.size
+    src = sm.load()
+    mask = Image.new("RGB", sm.size)
+    m = mask.load()
+    for y in range(H):
+        fy = y / H
+        for x in range(W):
+            r, g, b = src[x, y]
+            leaf = r > 150 and r > g + 28 and b > g - 6 and fy < 0.66
+            grass = g > r + 8 and g > b + 25 and fy > 0.5
+            sky = b > r + 40 and b > g + 8 and fy < 0.5
+            m[x, y] = (255 if leaf else 0, int(255 * min(1, (fy - 0.5) * 3)) if grass else 0, 255 if sky else 0)
+    r_, g_, b_ = mask.split()
+    r_ = r_.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(5))
+    g_ = g_.filter(ImageFilter.GaussianBlur(1.5))
+    b_ = b_.filter(ImageFilter.GaussianBlur(2))
+    return jpg_data(bg, 92), png_data(Image.merge("RGB", (r_, g_, b_)))
+
+
 def main() -> None:
     textures = {}
     for f in sorted(TEX.glob("*.png")):
@@ -74,11 +104,13 @@ def main() -> None:
 
     font = base64.b64encode((HERE / "vendor" / "monocraft-subset.woff2").read_bytes()).decode()
     three = (HERE / "vendor" / "three.min.js").read_text()
+    bg, bg_mask = cherry_bg()
     for tpl_name, out in (("template.html", OUT), ("title_template.html", OUT_TITLE), ("nemesis_template.html", OUT_NEMESIS)):
         tpl = (HERE / tpl_name).read_text()
         html = (tpl.replace("/*__THREE__*/", three)
                    .replace("__FONT_B64__", font)
-                   .replace("/*__TEX__*/{}", json.dumps(textures)))
+                   .replace("/*__TEX__*/{}", json.dumps(textures))
+                   .replace("__BG_JPG__", bg).replace("__BG_MASK__", bg_mask))
         out.write_text(html)
         print(f"wrote {out.relative_to(ROOT)} ({out.stat().st_size // 1024} KB)")
 
