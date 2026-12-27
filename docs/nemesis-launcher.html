@@ -36,15 +36,14 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;color:#222;font
 .topr{right:20px;top:14px;height:52px;display:flex;align-items:center;gap:8px;padding:0 8px}
 .topr .ib{width:36px;height:36px;flex:none;padding:0;justify-content:center}
 
-/* left tall box, ONE column of icon boxes */
-.left{left:20px;top:80px;bottom:20px;width:186px;padding:10px;display:flex;flex-direction:column;gap:6px;transform:rotateY(14deg);transform-origin:left center}
-.left h4{font-weight:normal;font-size:11px;color:var(--red);letter-spacing:3px;text-align:center}
-.col{display:flex;flex-direction:column;gap:4px;flex:1;min-height:0}
-.ib{position:relative;flex:1;min-height:0;display:flex;align-items:center;gap:10px;padding:0 10px;cursor:pointer;
+/* bottom dock: ALL buttons in ONE straight row */
+.dock{left:20px;right:340px;bottom:20px;height:74px;padding:8px;display:flex;transform:rotateX(16deg);transform-origin:center bottom}
+.col{display:flex;flex-direction:row;gap:5px;flex:1;min-width:0}
+.ib{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;
   background:linear-gradient(#ffffff,#ececec);border:2px solid var(--line);box-shadow:inset 0 -3px 0 #c9c9c9,inset 0 2px 0 #fff;transition:transform .12s,box-shadow .12s,background .12s}
-.ib canvas{width:24px;height:24px;flex:none;image-rendering:pixelated}
-.ib span{font-size:12px;color:#1a1a1a}
-.ib:hover,.ib.on{background:linear-gradient(#fff,#ffe9e9);box-shadow:inset 0 0 0 2px var(--red),inset 0 -3px 0 #f3b3b3;transform:translateZ(14px) translateX(3px)}
+.ib canvas{width:26px;height:26px;flex:none;image-rendering:pixelated}
+.ib span{font-size:9px;color:#1a1a1a;white-space:nowrap}
+.ib:hover,.ib.on{background:linear-gradient(#fff,#ffe9e9);box-shadow:inset 0 0 0 2px var(--red),inset 0 -3px 0 #f3b3b3;transform:translateY(-5px) translateZ(10px)}
 .ib.on span{color:var(--red)}
 .ib:active{transform:translateY(1px)}
 .topr .ib canvas{width:22px;height:22px}
@@ -68,7 +67,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;color:#222;font
 .ver canvas{width:22px;height:22px;image-rendering:pixelated}.ver em{font-style:normal;margin-left:auto;color:var(--red)}
 
 /* flip screens */
-.scr{position:absolute;left:50%;top:80px;bottom:20px;width:520px;margin-left:-235px;display:none;flex-direction:column;padding:14px;gap:8px;backface-visibility:hidden;background:rgba(255,255,255,.9)}
+.scr{position:absolute;left:calc((100% - 320px) / 2);top:80px;bottom:108px;width:540px;margin-left:-270px;display:none;flex-direction:column;padding:14px;gap:8px;backface-visibility:hidden;background:rgba(255,255,255,.9)}
 .scr.show{display:flex}.scr.in{animation:fin .45s cubic-bezier(.2,.9,.25,1.12) both}.scr.out{display:flex;animation:fout .22s ease-in both}
 @keyframes fin{from{transform:rotateY(-85deg) translateZ(80px);opacity:0}to{transform:none;opacity:1}}
 @keyframes fout{to{transform:rotateY(85deg) translateZ(80px);opacity:0}}
@@ -101,8 +100,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;color:#222;font
       <div><b>Cloud_OP</b><small><i></i>Online · Microsoft</small></div><span class="sw">SWITCH</span></div>
     <div class="box topr"><div class="ib" data-go="music" title="Music"><canvas data-icon="note"></canvas></div><div class="ib" data-go="settings" title="Settings"><canvas data-icon="gear"></canvas></div></div>
 
-    <nav class="box left" id="left">
-      <h4>MENU</h4>
+    <nav class="box dock" id="left">
       <div class="col">
         <div class="ib" data-go="settings"><canvas data-icon="gear"></canvas><span>Settings</span></div>
         <div class="ib" data-go="versions"><canvas data-icon="block"></canvas><span>Versions</span></div>
@@ -363,7 +361,7 @@ let cur = null, busy = false;
 function show(n) {
   if (busy) return; const b = n && document.querySelector(`.scr[data-s="${n}"]`); const a = cur && document.querySelector(`.scr[data-s="${cur}"]`);
   if (n === cur) n = null; busy = true;
-  $$('.left .ib').forEach(x => x.classList.toggle('on', !!n && x.dataset.go === n));
+  $$('.dock .ib').forEach(x => x.classList.toggle('on', !!n && x.dataset.go === n));
   const open = () => { if (n && b) { b.classList.add('show', 'in'); setTimeout(() => b.classList.remove('in'), 460); } cur = n; busy = false; };
   if (a) { a.classList.remove('show', 'in'); a.classList.add('out'); setTimeout(() => { a.classList.remove('out'); open(); }, 230); } else open();
 }

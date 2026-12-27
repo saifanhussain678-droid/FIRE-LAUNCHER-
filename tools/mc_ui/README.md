@@ -23,8 +23,8 @@
 Living cherry grove background: `art/cherry_grove_bg.png` (AI-generated Minecraft-style
 cherry grove picture) animated by a WebGL shader — the build derives a sway mask
 (R = cherry leaves, G = grass, B = sky) so canopies sway, grass waves and sunlight flickers,
-while pixel petals fall from the trees on a 2D canvas. White UI: account bar on top, tall left
-menu with one column of multicolour icons, right box with the red title + emblem, version
+while pixel petals fall from the trees on a 2D canvas. White UI: account bar on top, bottom dock with
+all buttons in one row (multicolour icons), right box with the red title + emblem, version
 selector and PLAY below. Build with `python3 tools/mc_ui/build.py`.
 
 Cherry textures (`cherry_leaves.png`, `cherry_log.png`, `cherry_log_top.png`) are from
