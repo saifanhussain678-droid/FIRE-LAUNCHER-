@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Block textures: Pixel Perfection Chorus Edition (CC BY-SA 4.0). Font: Monocraft (OFL 1.1). three.js (MIT). See tools/mc_ui/README.md -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Block Launcher — 3D Minecraft UI Preview</title>
+<style>
+@font-face{font-family:MC;src:url(data:font/woff2;base64,__FONT_B64__) format("woff2");font-display:block}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font-family:MC,monospace}
+#root{position:fixed;left:0;top:0;transform-origin:0 0;overflow:hidden;background:#000}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,0,.45) 100%)}
+#ui{position:absolute;left:0;top:0;height:540px;transform-origin:0 0}
+#boot{position:absolute;inset:0;z-index:50;background:#1d1d1d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .6s}
+#boot b{font-size:20px;letter-spacing:2px;text-shadow:2px 2px 0 #3f3f3f}
+#boot .bar{width:300px;height:12px;border:2px solid #fff;padding:2px}
+#boot .bar i{display:block;height:100%;width:0;background:#fff;transition:width .2s}
+
+/* ---------- Minecraft widgets ---------- */
+.mcb{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 14px;
+  font:16px MC,monospace;color:#e0e0e0;text-shadow:2px 2px 0 #383838;cursor:pointer;
+  background:var(--btn) 0 0/48px 48px;image-rendering:pixelated;border:2px solid #000;outline:none;
+  box-shadow:inset 2px 2px 0 rgba(255,255,255,.33),inset -2px -3px 0 rgba(0,0,0,.4);white-space:nowrap;
+  transition:transform .08s}
+.mcb:hover,.mcb.focus{border-color:#fff;color:#ffffa0}
+.mcb:active{transform:translateY(1px);box-shadow:inset 2px 2px 0 rgba(0,0,0,.35),inset -2px -2px 0 rgba(255,255,255,.15)}
+.mcb img,.mcb canvas{width:20px;height:20px;image-rendering:pixelated}
+.mcb.sq{width:40px;padding:0}
+.mcb.green{background:linear-gradient(#57b33a,#3c8527);color:#fff;text-shadow:2px 2px 0 #1d4d12;
+  box-shadow:inset 0 3px 0 rgba(255,255,255,.35),inset 0 -5px 0 #2a641c,0 4px 0 rgba(0,0,0,.45)}
+.mcb.green:hover{border-color:#fff;background:linear-gradient(#66c947,#45982d)}
+.mcb.on{border-color:#ffff55;color:#ffff55}
+.panel{background:rgba(0,0,0,.58);border:2px solid #000;box-shadow:inset 0 0 0 2px rgba(255,255,255,.12),0 8px 30px rgba(0,0,0,.45)}
+.title{font-size:13px;color:#aaa;letter-spacing:1px;margin-bottom:8px;text-shadow:2px 2px 0 #222}
+.y{color:#ffff55}.g{color:#55ff55}.gr{color:#aaa}.r{color:#ff5555}.a{color:#55ffff}
+
+/* ---------- layout ---------- */
+.top{position:absolute;left:16px;right:16px;top:12px;height:46px;display:flex;align-items:center;gap:10px}
+.acc{display:flex;align-items:center;gap:10px;padding:4px 14px 4px 4px;height:46px}
+.acc canvas{width:36px;height:36px;image-rendering:pixelated;border:2px solid #000}
+.acc b{font-size:15px;font-weight:normal;text-shadow:2px 2px 0 #333;display:block}
+.acc small{font-size:11px}
+.sp{flex:1}
+.stage3d{position:absolute;top:70px;bottom:44px;left:0;right:0;perspective:1100px}
+.rail{position:absolute;left:16px;top:0;bottom:0;width:178px;display:flex;flex-direction:column;gap:6px;padding:10px;
+  transform:rotateY(16deg);transform-origin:left center}
+.rail .mcb{justify-content:flex-start;height:38px;font-size:14px}
+.side{position:absolute;right:16px;top:0;bottom:0;width:228px;padding:12px;display:flex;flex-direction:column;gap:10px;
+  transform:rotateY(-16deg);transform-origin:right center}
+.menu{position:absolute;top:0;bottom:0;left:calc(50% - 15px);width:400px;margin-left:-200px;transform-style:preserve-3d}
+.page{position:absolute;inset:0;display:none;flex-direction:column;gap:8px;backface-visibility:hidden}
+.page.show{display:flex}
+.page.in{animation:flipIn .42s cubic-bezier(.2,.9,.25,1.15) both}
+.page.out{display:flex;animation:flipOut .22s ease-in both}
+@keyframes flipIn{from{transform:rotateY(-95deg) translateZ(60px);opacity:0}to{transform:none;opacity:1}}
+@keyframes flipOut{to{transform:rotateY(95deg) translateZ(60px);opacity:0}}
+.splash{position:absolute;right:-20px;top:-6px;color:#ffff00;font-size:15px;text-shadow:2px 2px 0 #3f3f00;
+  transform:rotate(-18deg);animation:splash .45s ease-in-out infinite alternate;pointer-events:none;z-index:2}
+@keyframes splash{from{transform:rotate(-18deg) scale(1)}to{transform:rotate(-18deg) scale(1.09)}}
+.hero{height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}
+.hero .big{font-size:30px;letter-spacing:3px;text-shadow:3px 3px 0 #3a3a3a}
+.hero .sub{font-size:12px;color:#ddd;text-shadow:2px 2px 0 #222;margin-top:6px}
+.row{display:flex;gap:8px}.row>*{flex:1}.row.small .mcb{font-size:13px;padding:0 4px}
+.play{height:56px;font-size:24px;letter-spacing:4px}
+.list{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:10px;scrollbar-width:thin}
+.item{display:flex;align-items:center;gap:10px;padding:6px 8px;border:2px solid transparent;cursor:pointer}
+.item:hover,.item.sel{border-color:#fff;background:rgba(255,255,255,.06)}
+.item canvas,.item img{width:32px;height:32px;image-rendering:pixelated;flex:none}
+.item .t{flex:1;min-width:0}.item b{font-weight:normal;font-size:14px;display:block;text-shadow:2px 2px 0 #222}
+.item small{font-size:11px;color:#aaa}
+.tog{width:44px;height:22px;border:2px solid #000;background:#3a3a3a;position:relative;flex:none;cursor:pointer}
+.tog::after{content:"";position:absolute;top:1px;left:1px;width:16px;height:16px;background:#c6c6c6;box-shadow:inset -2px -2px 0 #555,inset 2px 2px 0 #fff;transition:left .15s}
+.tog.on{background:#3c8527}.tog.on::after{left:23px}
+.slider{position:relative;height:40px;border:2px solid #000;background:#2b2b2b;display:flex;align-items:center;justify-content:center;
+  font-size:14px;text-shadow:2px 2px 0 #222;cursor:pointer}
+.slider i{position:absolute;top:0;bottom:0;width:14px;background:var(--btn) 0 0/48px;border:2px solid #000;
+  box-shadow:inset 2px 2px 0 rgba(255,255,255,.35),inset -2px -2px 0 rgba(0,0,0,.4)}
+.slider span{position:relative;pointer-events:none}
+.tabs{display:flex;gap:6px}.tabs .mcb{height:32px;font-size:13px;flex:1;padding:0 6px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px;overflow:auto;flex:1}
+.grid canvas{width:100%;aspect-ratio:16/10;image-rendering:pixelated;border:2px solid #000;cursor:pointer}
+.grid canvas:hover{border-color:#fff}
+.log{flex:1;overflow:auto;padding:10px;font-size:11px;line-height:1.55;color:#ccc;white-space:pre-wrap}
+.news canvas{width:100%;height:92px;image-rendering:pixelated;border:2px solid #000;display:block}
+.news b{display:block;font-weight:normal;font-size:14px;margin:8px 0 4px;text-shadow:2px 2px 0 #222}
+.news p{font-size:11px;color:#bbb;line-height:1.45}
+.srv{display:flex;align-items:center;gap:8px;padding:5px;border:2px solid transparent;cursor:pointer}
+.srv:hover{border-color:#fff}
+.srv canvas{width:28px;height:28px;image-rendering:pixelated}
+.srv .t{flex:1}.srv b{font-weight:normal;font-size:13px;display:block}.srv small{font-size:10px;color:#aaa}
+.ping{display:flex;gap:2px;align-items:flex-end;height:14px}.ping i{width:3px;background:#55ff55}
+.foot{position:absolute;left:16px;right:16px;bottom:10px;display:flex;justify-content:space-between;font-size:12px;color:#fff;text-shadow:2px 2px 0 #333}
+.toast{position:absolute;right:16px;top:66px;width:250px;padding:10px 12px;display:flex;gap:10px;align-items:center;z-index:9;
+  transform:translateX(120%);transition:transform .35s cubic-bezier(.2,.9,.3,1.2)}
+.toast.show{transform:none}
+.toast canvas{width:32px;height:32px;image-rendering:pixelated}
+.toast b{font-weight:normal;font-size:13px;color:#ffff55;display:block}.toast small{font-size:11px}
+</style>
+</head>
+<body>
+<div id="root">
+  <canvas id="gl"></canvas>
+  <div id="vig"></div>
+  <div id="ui">
+    <div class="top">
+      <div class="panel acc" data-go="accounts" style="cursor:pointer"><canvas id="head" width="8" height="8"></canvas>
+        <div><b>Cloud_OP</b><small class="g">● Online · Microsoft</small></div></div>
+      <div class="sp"></div>
+      <button class="mcb" data-go="music" title="Music"><canvas data-tex="poppy" width="16" height="16"></canvas><span id="nowPlaying">C418 - Sweden</span></button>
+      <button class="mcb sq" id="btnNotify" title="Notifications"><canvas data-tex="iron_ore" width="16" height="16"></canvas></button>
+      <button class="mcb sq" data-go="settings" title="Settings"><canvas data-tex="cobblestone" width="16" height="16"></canvas></button>
+    </div>
+
+    <div class="toast panel" id="toast"><canvas data-tex="diamond_ore" width="16" height="16"></canvas>
+      <div><b>Advancement Made!</b><small>Welcome back, Cloud_OP</small></div></div>
+
+    <div class="stage3d">
+      <nav class="rail panel" id="rail">
+        <div class="title">MENU</div>
+        <button class="mcb on" data-go="home"><canvas data-tex="grass_block_side" width="16" height="16"></canvas>Home</button>
+        <button class="mcb" data-go="versions"><canvas data-tex="oak_log" width="16" height="16"></canvas>Versions</button>
+        <button class="mcb" data-go="mods"><canvas data-tex="iron_ore" width="16" height="16"></canvas>Mods</button>
+        <button class="mcb" data-go="skins"><canvas data-tex="oak_planks" width="16" height="16"></canvas>Skins</button>
+        <button class="mcb" data-go="accounts"><canvas data-tex="birch_log" width="16" height="16"></canvas>Accounts</button>
+        <button class="mcb" data-go="servers"><canvas data-tex="diamond_ore" width="16" height="16"></canvas>Servers</button>
+        <button class="mcb" data-go="music"><canvas data-tex="poppy" width="16" height="16"></canvas>Music</button>
+        <button class="mcb" data-go="settings"><canvas data-tex="cobblestone" width="16" height="16"></canvas>Settings</button>
+      </nav>
+
+      <main class="menu" id="menu">
+        <!-- HOME -->
+        <section class="page show" data-page="home">
+          <div class="hero"><div class="big">BLOCK BY BLOCK</div><div class="sub">Fabric 1.21.4 · 38 mods · Shaders ON</div>
+            <div class="splash" id="splash">Also try 4K!</div></div>
+          <button class="mcb" data-go="versions"><canvas data-tex="grass_block_side" width="16" height="16"></canvas>Fabric 1.21.4 &nbsp;▾</button>
+          <button class="mcb green play" id="play">▶ PLAY</button>
+          <div class="row"><button class="mcb" data-go="worlds">Singleplayer</button><button class="mcb" data-go="servers">Multiplayer</button></div>
+          <div class="row"><button class="mcb" data-go="mods">Mods</button><button class="mcb" data-go="shaders">Shaders</button></div>
+          <div class="row"><button class="mcb" data-go="packs">Resource Packs</button><button class="mcb" data-go="skins">Skins</button></div>
+          <div class="row small"><button class="mcb" data-go="settings">Options...</button><button class="mcb" data-go="shots">Screenshots</button>
+            <button class="mcb" data-go="console">Console</button><button class="mcb" id="quit">Quit</button></div>
+        </section>
+        <!-- generic pages are rendered by script -->
+      </main>
+
+      <aside class="side panel">
+        <div class="news"><div class="title">NEWS</div><canvas id="newsArt" width="128" height="48"></canvas>
+          <b class="y">Real 3D Block World</b><p>Live voxel panorama with day, sunset &amp; night, animated water and drifting clouds — rendered up to 4K.</p></div>
+        <div style="flex:1;display:flex;flex-direction:column;min-height:0"><div class="title">SERVERS</div>
+          <div class="srv" data-go="servers"><canvas data-tex="grass_block_side" width="16" height="16"></canvas><div class="t"><b>Hypixel</b><small>52,318 / 200,000</small></div><div class="ping"><i style="height:4px"></i><i style="height:7px"></i><i style="height:10px"></i><i style="height:14px"></i></div></div>
+          <div class="srv" data-go="servers"><canvas data-tex="diamond_ore" width="16" height="16"></canvas><div class="t"><b>Cloud SMP</b><small>12 / 50 · Friends</small></div><div class="ping"><i style="height:4px"></i><i style="height:7px"></i><i style="height:10px"></i><i style="height:14px;opacity:.25"></i></div></div>
+          <div class="srv" data-go="servers"><canvas data-tex="sand" width="16" height="16"></canvas><div class="t"><b>Skyblock Realm</b><small>3 / 10</small></div><div class="ping"><i style="height:4px"></i><i style="height:7px"></i><i style="height:10px;opacity:.25"></i><i style="height:14px;opacity:.25"></i></div></div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="foot"><span>Fabric 1.21.4 · Java 21</span><span id="perf">FPS --</span></div>
+  </div>
+  <div id="boot"><b>Building world...</b><div class="bar"><i id="bootBar"></i></div><small class="gr" id="bootTxt">Generating terrain</small></div>
+</div>
+
+<script>/*__THREE__*/</script>
+<script>
+const TEX = /*__TEX__*/{};
+(async () => {
+'use strict';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const root = $('#root'), ui = $('#ui'), glc = $('#gl');
+const bootBar = $('#bootBar'), bootTxt = $('#bootTxt');
+const step = (p, t) => { bootBar.style.width = p + '%'; bootTxt.textContent = t; return new Promise(r => setTimeout(r, 16)); };
+
+/* ================= images ================= */
+const imgs = {};
+await Promise.all(Object.entries(TEX).map(([k, src]) => new Promise(res => { const im = new Image(); im.onload = () => { imgs[k] = im; res(); }; im.src = src; })));
+
+// UI icons
+const drawIcon = (cv, name) => { const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(imgs[name], 0, 0, 16, 16, 0, 0, cv.width, cv.height); };
+const paintIcons = (scope = document) => scope.querySelectorAll('canvas[data-tex]').forEach(c => drawIcon(c, c.dataset.tex));
+paintIcons();
+// button stone texture
+(() => {
+  const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d');
+  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const v = 106 + (rnd() * 34 | 0); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, y, 1, 1); }
+  document.documentElement.style.setProperty('--btn', `url(${c.toDataURL()})`);
+})();
+// player head (original pixel art)
+(() => {
+  const g = $('#head').getContext('2d');
+  const P = ['HHHHHHHH', 'HHHHHHHH', 'HSSSSSSH', 'SSSSSSSS', 'SWBSSBWS', 'SSSNNSSS', 'SSMMMMSS', 'SSSSSSSS'];
+  const C = { H: '#2b1e12', S: '#b98a68', W: '#fff', B: '#3555b8', N: '#8a5a3f', M: '#5e3424' };
+  P.forEach((r, y) => [...r].forEach((ch, x) => { g.fillStyle = C[ch]; g.fillRect(x, y, 1, 1); }));
+})();
+// news art: strip of blocks
+(() => {
+  const g = $('#newsArt').getContext('2d'); g.imageSmoothingEnabled = false;
+  const seq = ['grass_block_side', 'grass_block_side', 'oak_log', 'grass_block_side', 'sand', 'sand', 'grass_block_side', 'grass_block_side'];
+  g.fillStyle = '#7ba9ff'; g.fillRect(0, 0, 128, 48);
+  seq.forEach((n, i) => { g.drawImage(imgs[n], i * 16, 32); g.drawImage(imgs.dirt, i * 16, 48); });
+  g.drawImage(imgs.oak_log, 32, 16); g.drawImage(imgs.oak_leaves, 16, 0); g.drawImage(imgs.oak_leaves, 32, 0); g.drawImage(imgs.oak_leaves, 48, 0);
+  g.drawImage(imgs.diamond_ore, 96, 16); g.fillStyle = '#fffbe0'; g.fillRect(104, 4, 10, 10);
+})();
+
+/* ================= orientation + scaling (always landscape) ================= */
+let VW = 0, VH = 0;
+function layout() {
+  const iw = innerWidth, ih = innerHeight, portrait = ih > iw;
+  VW = portrait ? ih : iw; VH = portrait ? iw : ih;
+  root.style.width = VW + 'px'; root.style.height = VH + 'px';
+  root.style.transform = portrait ? `translateX(${iw}px) rotate(90deg)` : 'none';
+  let s = VH / 540; if (VW / s < 960) s = VW / 960;
+  ui.style.width = (VW / s) + 'px'; ui.style.height = (VH / s) + 'px'; ui.style.transform = `scale(${s})`;
+  if (renderer) { renderer.setSize(VW, VH, false); camera.aspect = VW / VH; camera.updateProjectionMatrix(); }
+}
+let renderer = null, camera = null;
+addEventListener('resize', layout); addEventListener('orientationchange', () => setTimeout(layout, 200));
+layout();
+
+/* ================= world generation ================= */
+await step(10, 'Generating terrain');
+const SX = 176, SZ = 176, SY = 80, SEA = 22, SEED = 1337;
+const A = 0, GRASS = 1, DIRT = 2, STONE = 3, SAND = 4, WATER = 5, OAK = 6, OAKL = 7, BIRCH = 8, BIRL = 9, GRAVEL = 10,
+      COAL = 11, IRON = 12, DIA = 13, SNOWB = 14, TALL = 15, POPPY = 16, DANDE = 17, FERN = 18, SNOWG = 19;
+const vox = new Uint8Array(SX * SY * SZ);
+const I = (x, y, z) => x + z * SX + y * SX * SZ;
+const get = (x, y, z) => (x < 0 || z < 0 || x >= SX || z >= SZ || y < 0 || y >= SY) ? A : vox[I(x, y, z)];
+const isPlant = b => b >= TALL && b <= FERN;
+const isOpaque = b => b !== A && b !== WATER && b !== OAKL && b !== BIRL && !isPlant(b);
+
+function h2(x, y, s = 0) { let n = (x * 374761393 + y * 668265263 + (SEED + s) * 1442695041) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); n ^= n >>> 16; return (n >>> 0) / 4294967295; }
+function vn(x, y, s) { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = h2(xi, yi, s), b = h2(xi + 1, yi, s), c = h2(xi, yi + 1, s), d = h2(xi + 1, yi + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }
+function fbm(x, y, o, s = 0) { let t = 0, a = .5, f = 1, n = 0; for (let i = 0; i < o; i++) { t += vn(x * f, y * f, s + i * 17) * a; n += a; a *= .5; f *= 2.03; } return t / n; }
+
+const H = new Int16Array(SX * SZ);
+const cx0 = SX / 2, cz0 = SZ / 2;
+for (let z = 0; z < SZ; z++) for (let x = 0; x < SX; x++) {
+  const base = fbm(x / 64, z / 64, 5, 1);
+  const mt = Math.max(0, fbm(x / 46 + 50, z / 46 + 50, 4, 2) - .48) * 2.1;
+  let h = SEA - 7 + base * 24 + mt * mt * 44;
+  // a gentle hill for the camera in the middle of the map
+  const d = Math.hypot(x - cx0, z - cz0); h += Math.max(0, 1 - d / 14) * 5;
+  H[x + z * SX] = Math.max(3, Math.min(SY - 12, Math.floor(h)));
+}
+for (let z = 0; z < SZ; z++) for (let x = 0; x < SX; x++) {
+  const h = H[x + z * SX];
+  const beach = h <= SEA + 1, snowy = h > SEA + 27;
+  for (let y = 0; y <= h; y++) {
+    let b = STONE;
+    if (y === h) b = beach ? (h < SEA - 1 && h2(x, z, 9) > .5 ? GRAVEL : SAND) : snowy ? SNOWG : GRASS;
+    else if (y >= h - 3) b = beach ? SAND : DIRT;
+    else { const o = h2(x * 3 + y, z * 5 - y, 3); if (o > .992) b = DIA; else if (o > .975) b = IRON; else if (o > .95) b = COAL; }
+    vox[I(x, y, z)] = b;
+  }
+  for (let y = h + 1; y <= SEA; y++) vox[I(x, y, z)] = WATER;
+}
+await step(35, 'Planting trees');
+function leaf(x, y, z, L) { if (get(x, y, z) === A) vox[I(x, y, z)] = L; }
+for (let z = 3; z < SZ - 3; z++) for (let x = 3; x < SX - 3; x++) {
+  const h = H[x + z * SX]; if (vox[I(x, h, z)] !== GRASS) continue;
+  if (Math.hypot(x - cx0, z - cz0) < 10) continue;
+  const forest = fbm(x / 38 + 9, z / 38 + 9, 3, 4);
+  const chance = .006 + Math.max(0, forest - .47) * .22;
+  const r = h2(x, z, 5);
+  if (r < chance) {
+    const birch = h2(x, z, 6) < .3, T = birch ? BIRCH : OAK, L = birch ? BIRL : OAKL;
+    const th = (birch ? 5 : 4) + (h2(x, z, 7) * 3 | 0);
+    for (let k = 1; k <= th; k++) vox[I(x, h + k, z)] = T;
+    const top = h + th;
+    for (let dy = -2; dy <= 1; dy++) {
+      const rad = dy <= -1 ? 2 : 1;
+      for (let dx = -rad; dx <= rad; dx++) for (let dz = -rad; dz <= rad; dz++) {
+        if (Math.abs(dx) === rad && Math.abs(dz) === rad && (dy === 1 || h2(x + dx, z + dz, 8 + dy) < .5)) continue;
+        leaf(x + dx, top + dy, z + dz, L);
+      }
+    }
+    leaf(x, top + 1, z, L);
+  } else if (r < chance + .16 * (1 - forest * .5)) {
+    const p = h2(x, z, 11);
+    vox[I(x, h + 1, z)] = p < .07 ? POPPY : p < .14 ? DANDE : p < .3 ? FERN : TALL;
+  }
+}
+
+/* ================= three.js ================= */
+await step(55, 'Meshing chunks');
+renderer = new THREE.WebGLRenderer({ canvas: glc, antialias: true, powerPreference: 'high-performance' });
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const MAXPR = Math.min(window.devicePixelRatio || 1, 3);
+let quality = 'ultra';
+const PR = { fast: 1, fancy: Math.min(MAXPR, 2), ultra: MAXPR };
+renderer.setPixelRatio(PR[quality]);
+const scene = new THREE.Scene();
+camera = new THREE.PerspectiveCamera(72, 1, .1, 1500); camera.rotation.order = 'YXZ';
+scene.fog = new THREE.Fog(0xc3d9ff, 46, 86);
+layout();
+
+const aniso = renderer.capabilities.getMaxAnisotropy();
+function mkTex(img) {
+  const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace;
+  t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestMipmapLinearFilter; t.anisotropy = aniso;
+  t.generateMipmaps = true; t.needsUpdate = true; return t;
+}
+const mats = {}, lightMats = [];
+function mat(name, opts = {}) {
+  const key = name + (opts.key || '');
+  if (!mats[key]) { mats[key] = new THREE.MeshBasicMaterial({ map: mkTex(imgs[name]), vertexColors: true, ...opts.p }); lightMats.push(mats[key]); }
+  return mats[key];
+}
+const CUT = { p: { alphaTest: .5, side: THREE.DoubleSide }, key: '_cut' };
+function faceTex(b, f) { // f: 0 +x,1 -x,2 +y,3 -y,4 +z,5 -z
+  switch (b) {
+    case GRASS: return f === 2 ? 'grass_block_top' : f === 3 ? 'dirt' : 'grass_block_side';
+    case SNOWG: return f === 2 ? 'snow' : f === 3 ? 'dirt' : 'grass_block_snow';
+    case OAK: return f === 2 || f === 3 ? 'oak_log_top' : 'oak_log';
+    case BIRCH: return f === 2 || f === 3 ? 'birch_log_top' : 'birch_log';
+    case DIRT: return 'dirt'; case STONE: return 'stone'; case SAND: return 'sand'; case GRAVEL: return 'gravel';
+    case COAL: return 'coal_ore'; case IRON: return 'iron_ore'; case DIA: return 'diamond_ore'; case SNOWB: return 'snow';
+    case OAKL: return 'oak_leaves'; case BIRL: return 'birch_leaves';
+  }
+}
+const FACES = [
+  { n: [1, 0, 0], c: [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]], s: .6 },
+  { n: [-1, 0, 0], c: [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]], s: .6 },
+  { n: [0, 1, 0], c: [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]], s: 1 },
+  { n: [0, -1, 0], c: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], s: .5 },
+  { n: [0, 0, 1], c: [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], s: .8 },
+  { n: [0, 0, -1], c: [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]], s: .8 },
+];
+const UVS = [[0, 0], [1, 0], [1, 1], [0, 1]];
+const AOV = [.42, .62, .82, 1];
+const buckets = new Map();
+function bucket(m) { let b = buckets.get(m); if (!b) { b = { p: [], u: [], c: [], i: [] }; buckets.set(m, b); } return b; }
+function quad(bk, pts, cols, flip) {
+  const o = bk.p.length / 3;
+  for (let k = 0; k < 4; k++) { bk.p.push(...pts[k]); bk.u.push(...UVS[k]); bk.c.push(cols[k], cols[k], cols[k]); }
+  if (flip) bk.i.push(o + 1, o + 2, o + 3, o + 1, o + 3, o); else bk.i.push(o, o + 1, o + 2, o, o + 2, o + 3);
+}
+const occ = (x, y, z) => isOpaque(get(x, y, z)) ? 1 : 0;
+for (let y = 0; y < SY; y++) for (let z = 0; z < SZ; z++) for (let x = 0; x < SX; x++) {
+  const b = vox[I(x, y, z)]; if (b === A) continue;
+  if (b === WATER) {
+    if (get(x, y + 1, z) !== WATER) {
+      const bk = bucket('water'), t = .875 + y;
+      quad(bk, [[x, t, z + 1], [x + 1, t, z + 1], [x + 1, t, z], [x, t, z]], [1, 1, 1, 1], false);
+    }
+    continue;
+  }
+  if (isPlant(b)) {
+    const name = b === POPPY ? 'poppy' : b === DANDE ? 'dandelion' : b === FERN ? 'fern' : 'grass';
+    const bk = bucket(mat(name, CUT)), j = (h2(x, z, 21) - .5) * .3, e = .15;
+    quad(bk, [[x + e + j, y, z + e], [x + 1 - e + j, y, z + 1 - e], [x + 1 - e + j, y + 1, z + 1 - e], [x + e + j, y + 1, z + e]], [.95, .95, .95, .95], false);
+    quad(bk, [[x + e + j, y, z + 1 - e], [x + 1 - e + j, y, z + e], [x + 1 - e + j, y + 1, z + e], [x + e + j, y + 1, z + 1 - e]], [.95, .95, .95, .95], false);
+    continue;
+  }
+  const leafy = b === OAKL || b === BIRL;
+  for (let f = 0; f < 6; f++) {
+    const F = FACES[f], nx = x + F.n[0], ny = y + F.n[1], nz = z + F.n[2], nb = get(nx, ny, nz);
+    if (isOpaque(nb) || (leafy && nb === b)) continue;
+    if (!leafy && nb === A && (nx < 0 || nz < 0 || nx >= SX || nz >= SZ)) continue; // skip world border walls
+    const m = leafy ? mat(faceTex(b, f), CUT) : mat(faceTex(b, f));
+    const cols = [], pts = [];
+    for (let k = 0; k < 4; k++) {
+      const c = F.c[k]; pts.push([x + c[0], y + c[1], z + c[2]]);
+      // ambient occlusion: sample the two tangent neighbours + the corner in the layer in front of the face
+      const t = [0, 1, 2].filter(a => F.n[a] === 0);
+      const d0 = c[t[0]] * 2 - 1, d1 = c[t[1]] * 2 - 1;
+      const o0 = [nx, ny, nz], o1 = [nx, ny, nz], o2 = [nx, ny, nz];
+      o0[t[0]] += d0; o1[t[1]] += d1; o2[t[0]] += d0; o2[t[1]] += d1;
+      const s1 = occ(...o0), s2 = occ(...o1), cc = occ(...o2);
+      const ao = s1 && s2 ? 0 : 3 - (s1 + s2 + cc);
+      cols.push(F.s * AOV[ao]);
+    }
+    quad(bucket(m), pts, cols, cols[0] + cols[2] < cols[1] + cols[3]);
+  }
+}
+await step(75, 'Uploading to GPU');
+// water
+const waterCv = document.createElement('canvas'); waterCv.width = waterCv.height = 16;
+const waterG = waterCv.getContext('2d');
+const waterTex = new THREE.CanvasTexture(waterCv); waterTex.colorSpace = THREE.SRGBColorSpace;
+waterTex.magFilter = THREE.NearestFilter; waterTex.minFilter = THREE.LinearMipmapLinearFilter; waterTex.anisotropy = aniso;
+const waterMat = new THREE.MeshBasicMaterial({ map: waterTex, vertexColors: true, transparent: true, opacity: .82, depthWrite: false, color: 0xffffff });
+lightMats.push(waterMat);
+const world = new THREE.Group(); scene.add(world);
+for (const [m, bk] of buckets) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(bk.p, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(bk.u, 2));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(bk.c, 3));
+  g.setIndex(bk.i);
+  const mesh = new THREE.Mesh(g, m === 'water' ? waterMat : m);
+  if (m === 'water') mesh.renderOrder = 2;
+  world.add(mesh);
+}
+buckets.clear();
+
+// clouds (flat Minecraft style, seamless scroll)
+const CL = 12, CN = 40, CY = 62;
+const cmask = []; for (let z = 0; z < CN; z++) for (let x = 0; x < CN; x++) cmask[x + z * CN] = fbm(x / 5.5, z / 5.5, 3, 30) > .56;
+const cm = (x, z) => cmask[((x % CN) + CN) % CN + (((z % CN) + CN) % CN) * CN];
+{
+  const p = [], c = [], idx = []; const push = (pts, s) => { const o = p.length / 3; pts.forEach(q => { p.push(...q); c.push(s, s, s); }); idx.push(o, o + 1, o + 2, o, o + 2, o + 3); };
+  for (let z = -CN; z < CN; z++) for (let x = -CN; x < CN * 2; x++) {
+    if (!cm(x, z)) continue; const X = x * CL, Z = z * CL, Y = CY, T = 4;
+    push([[X, Y + T, Z + CL], [X + CL, Y + T, Z + CL], [X + CL, Y + T, Z], [X, Y + T, Z]], 1);
+    push([[X, Y, Z], [X + CL, Y, Z], [X + CL, Y, Z + CL], [X, Y, Z + CL]], .72);
+    if (!cm(x + 1, z)) push([[X + CL, Y, Z + CL], [X + CL, Y, Z], [X + CL, Y + T, Z], [X + CL, Y + T, Z + CL]], .86);
+    if (!cm(x - 1, z)) push([[X, Y, Z], [X, Y, Z + CL], [X, Y + T, Z + CL], [X, Y + T, Z]], .86);
+    if (!cm(x, z + 1)) push([[X, Y, Z + CL], [X + CL, Y, Z + CL], [X + CL, Y + T, Z + CL], [X, Y + T, Z + CL]], .92);
+    if (!cm(x, z - 1)) push([[X + CL, Y, Z], [X, Y, Z], [X, Y + T, Z], [X + CL, Y + T, Z]], .92);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(idx);
+  var cloudMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .82, depthWrite: false, fog: true });
+  var clouds = new THREE.Mesh(g, cloudMat); clouds.renderOrder = 3; scene.add(clouds);
+}
+
+// sky dome
+const skyU = { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, glow: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3() }, glowK: { value: 0 } };
+const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), new THREE.ShaderMaterial({
+  uniforms: skyU, side: THREE.BackSide, depthWrite: false, fog: false,
+  vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: `uniform vec3 top,hor,glow,sunDir; uniform float glowK; varying vec3 vP;
+    void main(){ float h = clamp(vP.y,0.0,1.0); vec3 c = mix(hor, top, pow(h, 0.55));
+      if (vP.y < 0.0) c = mix(hor, hor*0.75, clamp(-vP.y*3.0,0.0,1.0));
+      float s = max(dot(normalize(vec3(vP.x,0.0,vP.z)+1e-4), normalize(vec3(sunDir.x,0.0,sunDir.z)+1e-4)),0.0);
+      c = mix(c, glow, glowK * pow(s, 3.0) * (1.0 - smoothstep(0.0, 0.45, abs(vP.y))));
+      gl_FragColor = vec4(c,1.0);
+#include <colorspace_fragment>
+    }`,
+}));
+sky.renderOrder = -10; scene.add(sky);
+// stars
+const starG = new THREE.BufferGeometry(); { const a = []; for (let i = 0; i < 900; i++) { const u = h2(i, 1, 40), v = h2(i, 2, 40) * .9 + .05; const th = u * Math.PI * 2, ph = Math.acos(1 - v); a.push(Math.sin(ph) * Math.cos(th) * 800, Math.cos(ph) * 800, Math.sin(ph) * Math.sin(th) * 800); } starG.setAttribute('position', new THREE.Float32BufferAttribute(a, 3)); }
+const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false });
+const stars = new THREE.Points(starG, starMat); stars.renderOrder = -9; scene.add(stars);
+// sun & moon from the texture pack
+function spriteTex(img, sx, sy, sw, sh) { const c = document.createElement('canvas'); c.width = sw; c.height = sh; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh); const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.colorSpace = THREE.SRGBColorSpace; return t; }
+const sunM = new THREE.Mesh(new THREE.PlaneGeometry(130, 130), new THREE.MeshBasicMaterial({ map: spriteTex(imgs.sun, 0, 0, 96, 96), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }));
+const moonM = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.MeshBasicMaterial({ map: spriteTex(imgs.moon_phases, 0, 0, 96, 96), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }));
+sunM.renderOrder = moonM.renderOrder = -8; scene.add(sunM, moonM);
+
+/* ================= day / night ================= */
+const C = (h) => new THREE.Color(h);
+const DAY = { top: C(0x6c9cff), hor: C(0xbcd6ff), light: new THREE.Color(1, 1, 1) };
+const NIGHT = { top: C(0x03050c), hor: C(0x0d1428), light: new THREE.Color(.24, .28, .46) };
+const SUNSET = { top: C(0x35406e), hor: C(0xf28b4f), glow: C(0xff6a2b) };
+const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+let tod = .17, skyMode = 'auto', todTarget = null;
+const tmpTop = new THREE.Color(), tmpHor = new THREE.Color(), tmpL = new THREE.Color();
+function applySky() {
+  const ang = tod * Math.PI * 2, s = Math.sin(ang);
+  const day = ss(-.18, .28, s), glow = Math.exp(-Math.pow(s / .2, 2)) * (Math.cos(ang) < 0 ? 1 : .75);
+  tmpTop.copy(NIGHT.top).lerp(DAY.top, day).lerp(SUNSET.top, glow * .5);
+  tmpHor.copy(NIGHT.hor).lerp(DAY.hor, day).lerp(SUNSET.hor, glow * .8);
+  tmpL.copy(NIGHT.light).lerp(DAY.light, day); tmpL.lerp(new THREE.Color(1, .78, .62), glow * .45);
+  skyU.top.value.copy(tmpTop); skyU.hor.value.copy(tmpHor); skyU.glow.value.copy(SUNSET.glow); skyU.glowK.value = glow;
+  scene.fog.color.copy(tmpHor);
+  lightMats.forEach(m => m.color.copy(tmpL));
+  cloudMat.color.copy(tmpL).lerp(tmpHor, .15);
+  starMat.opacity = 1 - ss(-.25, .05, s);
+  const dir = new THREE.Vector3(Math.cos(ang), s, .25).normalize(); skyU.sunDir.value.copy(dir);
+  sunM.position.copy(camera.position).addScaledVector(dir, 700); sunM.lookAt(camera.position);
+  moonM.position.copy(camera.position).addScaledVector(dir, -700); moonM.lookAt(camera.position);
+}
+
+/* ================= camera (panorama like the real title screen) ================= */
+let ch = 0; for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) ch = Math.max(ch, H[(cx0 + dx) + (cz0 + dz) * SX]);
+const camBase = new THREE.Vector3(cx0 + .5, Math.max(ch, SEA) + 4.2, cz0 + .5);
+camera.position.copy(camBase);
+
+await step(95, 'Ready');
+$('#boot').style.opacity = 0; setTimeout(() => $('#boot').remove(), 700);
+setTimeout(() => $('#toast').classList.add('show'), 1200); setTimeout(() => $('#toast').classList.remove('show'), 5200);
+
+let last = performance.now(), t0 = last, frames = 0, fpsT = last, fps = 60, lowStreak = 0, wFrame = 0, wT = 0;
+const perf = $('#perf');
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now; const t = (now - t0) / 1000;
+  if (skyMode === 'auto') tod = (tod + dt / 300) % 1;
+  else if (todTarget !== null) { let d = todTarget - tod; if (d > .5) d -= 1; if (d < -.5) d += 1; tod = (tod + d * Math.min(1, dt * 2) + 1) % 1; }
+  camera.rotation.y = -t * .045;
+  camera.rotation.x = -.07 + Math.sin(t * .11) * .05;
+  camera.position.y = camBase.y + Math.sin(t * .23) * .25;
+  clouds.position.x = (t * 1.1) % (CN * CL) - CN * CL * .5 + cx0 * 0;
+  clouds.position.z = -CN * CL * .5 + cz0;
+  wT += dt; if (wT > .11) { wT = 0; wFrame = (wFrame + 1) % 16; waterG.clearRect(0, 0, 16, 16); waterG.drawImage(imgs.water_still, 0, wFrame * 16, 16, 16, 0, 0, 16, 16); waterTex.needsUpdate = true; }
+  applySky();
+  renderer.render(scene, camera);
+  frames++;
+  if (now - fpsT > 1000) {
+    fps = frames * 1000 / (now - fpsT); frames = 0; fpsT = now;
+    if (fps < 26 && renderer.getPixelRatio() > 1) { if (++lowStreak >= 3) { renderer.setPixelRatio(Math.max(1, renderer.getPixelRatio() - .5)); layout(); lowStreak = 0; } } else lowStreak = 0;
+    const pr = renderer.getPixelRatio();
+    perf.textContent = `FPS ${fps | 0} · ${Math.round(VW * pr)}x${Math.round(VH * pr)} · ${quality.toUpperCase()}`;
+  }
+  requestAnimationFrame(frame);
+}
+waterG.drawImage(imgs.water_still, 0, 0, 16, 16, 0, 0, 16, 16); waterTex.needsUpdate = true;
+requestAnimationFrame(frame);
+window.__mcui = { setTod: v => { skyMode = 'fixed'; tod = v; todTarget = v; }, renderer };
+
+/* ================= pages (flip transitions) ================= */
+const menu = $('#menu');
+const head = (title, back = true) => `<div class="row" style="flex:none;align-items:center">${back ? '<button class="mcb" data-go="home" style="flex:none;width:96px">&lt; Back</button>' : ''}<div style="font-size:20px;text-align:center;text-shadow:2px 2px 0 #333">${title}</div><div style="flex:none;width:96px"></div></div>`;
+const item = (tex, name, sub, right = '') => `<div class="item"><canvas data-tex="${tex}" width="16" height="16"></canvas><div class="t"><b>${name}</b><small>${sub}</small></div>${right}</div>`;
+const tog = on => `<div class="tog${on ? ' on' : ''}"></div>`;
+const slider = (label, v, min, max, unit, key) => `<div class="slider" data-k="${key}" data-min="${min}" data-max="${max}" data-v="${v}" data-unit="${unit}" data-label="${label}"><i></i><span></span></div>`;
+const PAGES = {
+  versions: head('Versions') + `<div class="tabs"><button class="mcb on">Release</button><button class="mcb">Snapshot</button><button class="mcb">Fabric</button><button class="mcb">Forge</button></div>
+    <div class="list panel">${[['grass_block_side', 'Fabric 1.21.4', 'Installed · Cloud Client'], ['grass_block_side', '1.21.4', 'Release · Installed'], ['snow', '26.3 Snapshot', 'Snapshot'], ['sand', '1.21.1', 'Release'], ['oak_log', '1.20.6', 'Release'], ['stone', '1.8.9', 'PvP Classic'], ['cobblestone', '1.12.2', 'Release']].map(([a, b, c], i) => item(a, b, c, `<button class="mcb" style="height:30px;font-size:12px">${i < 2 ? 'Play' : 'Install'}</button>`)).join('')}</div>`,
+  mods: head('Mods') + `<div class="list panel">${[['iron_ore', 'Sodium', 'Rendering · 0.6.5'], ['diamond_ore', 'Iris Shaders', 'Shaders · 1.8.1'], ['oak_planks', 'Mod Menu', 'UI · 13.0'], ['grass_block_side', 'Lithium', 'Performance'], ['coal_ore', 'Zoomify', 'Utility'], ['snow', 'Entity Culling', 'Performance'], ['birch_log', 'Account Switcher', 'Cloud Client']].map(([a, b, c], i) => item(a, b, c, tog(i !== 4))).join('')}</div>
+    <div class="row"><button class="mcb">Browse Modrinth</button><button class="mcb">Open Folder</button></div>`,
+  shaders: head('Shaders') + `<div class="list panel">${[['diamond_ore', 'Complementary Reimagined', 'Ultra · Realistic'], ['snow', 'BSL Shaders', 'High'], ['grass_block_top', 'Sildur\'s Vibrant', 'Medium'], ['stone', 'OFF', 'Vanilla look']].map(([a, b, c], i) => item(a, b, c, tog(i === 0))).join('')}</div>`,
+  packs: head('Resource Packs') + `<div class="list panel">${[['grass_block_side', 'Pixel Perfection', '16x · Enabled'], ['oak_leaves', 'Fresh Animations', 'Enabled'], ['sand', 'Faithful 32x', 'Available'], ['iron_ore', 'Low Fire', 'PvP']].map(([a, b, c], i) => item(a, b, c, tog(i < 2))).join('')}</div>`,
+  skins: head('Skins') + `<div class="grid panel" id="skinGrid"></div><div class="row"><button class="mcb">Upload Skin</button><button class="mcb">Classic / Slim</button><button class="mcb green">Apply</button></div>`,
+  accounts: head('Accounts') + `<div class="list panel">${item('birch_log', 'Cloud_OP', 'Microsoft · Active', '<span class="g">●</span>') + item('oak_log', 'Builder_99', 'Offline account', '') + item('stone', 'PvP_Alt', 'Microsoft', '')}</div><div class="row"><button class="mcb green">+ Microsoft</button><button class="mcb">+ Offline</button></div>`,
+  servers: head('Multiplayer') + `<div class="list panel">${[['grass_block_side', 'Hypixel', 'mc.hypixel.net · 52,318 online'], ['diamond_ore', 'Cloud SMP', 'Friends · 12 online'], ['sand', 'Skyblock Realm', '3 online'], ['snow', 'Bedwars EU', '9,120 online']].map(([a, b, c]) => item(a, b, c, '<div class="ping"><i style="height:4px"></i><i style="height:7px"></i><i style="height:10px"></i><i style="height:14px"></i></div>')).join('')}</div>
+    <div class="row"><button class="mcb green">Join Server</button><button class="mcb">Direct Connect</button><button class="mcb">Add Server</button></div>`,
+  worlds: head('Singleplayer') + `<div class="list panel">${[['grass_block_side', 'New World', 'Survival · 1.21.4 · Today'], ['sand', 'Desert Base', 'Creative · Yesterday'], ['snow', 'Hardcore Peaks', 'Hardcore · Day 214']].map(([a, b, c]) => item(a, b, c)).join('')}</div>
+    <div class="row"><button class="mcb green">Play Selected World</button><button class="mcb">Create New World</button></div>`,
+  music: head('Music') + `<div class="list panel">${[['poppy', 'C418 - Sweden', 'Playing'], ['grass_block_side', 'C418 - Wet Hands', 'Menu'], ['snow', 'C418 - Subwoofer Lullaby', 'Night'], ['dandelion', 'Lena Raine - Pigstep', 'Nether']].map(([a, b, c], i) => item(a, i === 0 ? '<span class="y">' + b + '</span>' : b, c)).join('')}</div>
+    <div class="row"><button class="mcb sq" style="flex:none">|&lt;</button><button class="mcb green" id="mPlay">|| Pause</button><button class="mcb sq" style="flex:none">&gt;|</button></div>${slider('Music', 70, 0, 100, '%', 'vol')}`,
+  settings: head('Options') + `<div class="title" style="margin:2px 0 0">GRAPHICS QUALITY</div>
+    <div class="tabs" id="qTabs"><button class="mcb" data-q="fast">Fast HD</button><button class="mcb" data-q="fancy">Fancy 2K</button><button class="mcb on" data-q="ultra">Ultra 4K</button></div>
+    <div class="title" style="margin:2px 0 0">SKY</div>
+    <div class="tabs" id="skyTabs"><button class="mcb on" data-sky="auto">Cycle</button><button class="mcb" data-sky=".17">Day</button><button class="mcb" data-sky=".485">Sunset</button><button class="mcb" data-sky=".75">Night</button></div>
+    ${slider('Render Distance', 12, 2, 32, ' chunks', 'rd')}${slider('RAM', 4, 1, 12, ' GB', 'ram')}
+    <div class="row">${['Clouds', 'Particles'].map(n => `<div class="slider tgl" data-name="${n}" data-on="1"><span>${n}: ON</span></div>`).join('')}</div>`,
+  shots: head('Screenshots') + `<div class="grid panel" id="shotGrid"></div>`,
+  console: head('Console') + `<div class="log panel" id="log"></div>`,
+};
+for (const [k, html] of Object.entries(PAGES)) { const s = document.createElement('section'); s.className = 'page'; s.dataset.page = k; s.innerHTML = html; menu.appendChild(s); }
+paintIcons(menu);
+// skins / screenshots grids
+(() => {
+  const sg = $('#skinGrid'), cols = ['#b98a68', '#e0b090', '#7a4f33', '#c99b7a', '#f1c9a5', '#5b3a26', '#d6a27c', '#a87050'];
+  cols.forEach((sk, i) => { const c = document.createElement('canvas'); c.width = 16; c.height = 10; const g = c.getContext('2d');
+    g.fillStyle = ['#2c3e66', '#3c8527', '#7a1f1f', '#444', '#5b2c83', '#1f6f7a', '#8a6d1f', '#222'][i]; g.fillRect(0, 0, 16, 10);
+    g.fillStyle = sk; g.fillRect(5, 1, 6, 6); g.fillStyle = '#fff'; g.fillRect(6, 4, 1, 1); g.fillRect(9, 4, 1, 1); g.fillStyle = '#2b1e12'; g.fillRect(5, 1, 6, 2); g.fillStyle = ['#3c6', '#36c', '#c63', '#999', '#c3c', '#3cc', '#cc3', '#c33'][i]; g.fillRect(4, 7, 8, 3); sg.appendChild(c); });
+  const shg = $('#shotGrid');
+  for (let i = 0; i < 8; i++) { const c = document.createElement('canvas'); c.width = 64; c.height = 40; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    g.fillStyle = ['#79a6ff', '#f28b4f', '#0d1428', '#9cc4ff'][i % 4]; g.fillRect(0, 0, 64, 40);
+    for (let x = 0; x < 4; x++) { const hh = 2 + (h2(i, x, 50) * 2 | 0); for (let y = 0; y < hh; y++) g.drawImage(imgs[y === hh - 1 ? 'grass_block_side' : 'dirt'], x * 16, 40 - (y + 1) * 10, 16, 10); }
+    shg.appendChild(c); }
+  $('#log').textContent = ['[00:00:01] [main/INFO]: Loading Minecraft 1.21.4 with Fabric Loader 0.16.10', '[00:00:02] [main/INFO]: Loading 38 mods', '[00:00:03] [Render/INFO]: Sodium renderer active', '[00:00:03] [Render/INFO]: Iris: Complementary Reimagined', '[00:00:04] [main/INFO]: Backend library: LWJGL 3.3.3', '[00:00:05] [main/INFO]: Sound engine started', '[00:00:06] [Server/INFO]: Preparing spawn area: 100%', '[00:00:07] [main/INFO]: Cloud_OP joined the game'].join('\n');
+})();
+// sliders
+function paintSlider(el) { const min = +el.dataset.min, max = +el.dataset.max, v = +el.dataset.v; const k = (v - min) / (max - min);
+  el.querySelector('i').style.left = `calc(${k * 100}% - ${k * 14}px)`; el.querySelector('span').textContent = `${el.dataset.label}: ${v}${el.dataset.unit}`; }
+$$('.slider[data-k]').forEach(el => { paintSlider(el); const set = e => { const r = el.getBoundingClientRect(); const p = e.touches ? e.touches[0] : e;
+  // works in both orientations: project pointer onto the slider's long axis
+  const rotated = innerHeight > innerWidth; const k = rotated ? (p.clientY - r.top) / r.height : (p.clientX - r.left) / r.width;
+  const min = +el.dataset.min, max = +el.dataset.max; el.dataset.v = Math.round(min + Math.min(1, Math.max(0, k)) * (max - min)); paintSlider(el); };
+  el.addEventListener('pointerdown', e => { set(e); const mv = ev => set(ev); const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); }; addEventListener('pointermove', mv); addEventListener('pointerup', up); }); });
+document.addEventListener('click', e => {
+  const tg = e.target.closest('.tog'); if (tg) { tg.classList.toggle('on'); return; }
+  const tl = e.target.closest('.slider.tgl'); if (tl) { const on = tl.dataset.on !== '1'; tl.dataset.on = on ? '1' : '0'; tl.querySelector('span').textContent = `${tl.dataset.name}: ${on ? 'ON' : 'OFF'}`; if (tl.dataset.name === 'Clouds') clouds.visible = on; return; }
+  const q = e.target.closest('[data-q]'); if (q) { quality = q.dataset.q; renderer.setPixelRatio(PR[quality]); layout(); $$('#qTabs .mcb').forEach(b => b.classList.toggle('on', b === q)); return; }
+  const sk = e.target.closest('[data-sky]'); if (sk) { skyMode = sk.dataset.sky === 'auto' ? 'auto' : 'fixed'; todTarget = skyMode === 'auto' ? null : +sk.dataset.sky; $$('#skyTabs .mcb').forEach(b => b.classList.toggle('on', b === sk)); return; }
+  const it = e.target.closest('.item'); if (it) { it.parentElement.querySelectorAll('.item').forEach(x => x.classList.toggle('sel', x === it)); }
+  const tab = e.target.closest('.tabs .mcb'); if (tab) { tab.parentElement.querySelectorAll('.mcb').forEach(b => b.classList.toggle('on', b === tab)); }
+  const go = e.target.closest('[data-go]'); if (go) show(go.dataset.go);
+});
+let cur = 'home', busy = false;
+function show(name) {
+  if (name === cur || busy || !menu.querySelector(`[data-page="${name}"]`)) return; busy = true;
+  const a = menu.querySelector(`[data-page="${cur}"]`), b = menu.querySelector(`[data-page="${name}"]`);
+  a.classList.remove('in', 'show'); a.classList.add('out');
+  $$('#rail .mcb').forEach(x => x.classList.toggle('on', x.dataset.go === name));
+  setTimeout(() => { a.classList.remove('out'); b.classList.add('show', 'in'); cur = name; setTimeout(() => { b.classList.remove('in'); busy = false; }, 430); }, 220);
+}
+$('#play').addEventListener('click', () => { const p = $('#play'); p.textContent = 'LAUNCHING...'; setTimeout(() => p.textContent = '▶ PLAY', 2200); });
+$('#quit').addEventListener('click', () => { const q = $('#quit'); q.textContent = 'Sure?'; setTimeout(() => q.textContent = 'Quit', 1500); });
+$('#btnNotify').addEventListener('click', () => { const t = $('#toast'); t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 3000); });
+document.addEventListener('click', e => { if (e.target.id === 'mPlay') { const m = e.target; const on = m.textContent.includes('Pause'); m.textContent = on ? '▶ Play' : '|| Pause'; $('#nowPlaying').textContent = on ? 'Paused' : 'C418 - Sweden'; } });
+const splashes = ['Also try 4K!', 'Block by block!', '100% blocks!', 'Now with clouds!', 'Punch a tree!', 'Sunsets included!'];
+let si = 0; setInterval(() => { $('#splash').textContent = splashes[si = (si + 1) % splashes.length]; }, 4000);
+})();
+</script>
+</body>
+</html>
