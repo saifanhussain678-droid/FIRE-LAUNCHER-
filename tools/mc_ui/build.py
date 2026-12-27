@@ -18,6 +18,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 TEX = HERE / "textures"
 OUT = ROOT / "docs" / "minecraft-ui-preview.html"
+OUT_TITLE = ROOT / "docs" / "minecraft-title-screen.html"  # Java title screen + pre-rendered panorama (docs/assets/panorama)
 
 # multiply tints for the grayscale "biome coloured" textures
 GRASS = (0.55, 0.98, 0.53)
@@ -60,12 +61,13 @@ def main() -> None:
 
     font = base64.b64encode((HERE / "vendor" / "monocraft-subset.woff2").read_bytes()).decode()
     three = (HERE / "vendor" / "three.min.js").read_text()
-    tpl = (HERE / "template.html").read_text()
-    html = (tpl.replace("/*__THREE__*/", three)
-               .replace("__FONT_B64__", font)
-               .replace("/*__TEX__*/{}", json.dumps(textures)))
-    OUT.write_text(html)
-    print(f"wrote {OUT.relative_to(ROOT)} ({OUT.stat().st_size // 1024} KB)")
+    for tpl_name, out in (("template.html", OUT), ("title_template.html", OUT_TITLE)):
+        tpl = (HERE / tpl_name).read_text()
+        html = (tpl.replace("/*__THREE__*/", three)
+                   .replace("__FONT_B64__", font)
+                   .replace("/*__TEX__*/{}", json.dumps(textures)))
+        out.write_text(html)
+        print(f"wrote {out.relative_to(ROOT)} ({out.stat().st_size // 1024} KB)")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Block textures: Pixel Perfection Chorus Edition (CC BY-SA 4.0). Font: Monocraft (OFL 1.1). three.js (MIT). See tools/mc_ui/README.md -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Java Title Screen Launcher — Preview</title>
+<style>
+@font-face{font-family:MC;src:url(data:font/woff2;base64,__FONT_B64__) format("woff2");font-display:block}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font-family:MC,monospace}
+#root{position:fixed;left:0;top:0;transform-origin:0 0;overflow:hidden;background:#000}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 2.2s ease}
+#gl.on{opacity:1}
+#vig{position:absolute;inset:0;pointer-events:none;background:
+  linear-gradient(rgba(0,0,0,.28),transparent 22%,transparent 78%,rgba(0,0,0,.35)),
+  radial-gradient(ellipse at 50% 50%,transparent 60%,rgba(0,0,0,.35) 100%)}
+#ui{position:absolute;left:0;top:0;transform-origin:0 0;perspective:1000px;opacity:0;transition:opacity 1s ease .6s}
+#ui.on{opacity:1}
+#tilt{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .25s ease-out}
+
+/* ---------- Java widgets (1 GUI unit = 2px) ---------- */
+.b{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 12px;
+  font:16px MC,monospace;color:#fff;text-shadow:2px 2px 0 #3f3f3f;cursor:pointer;white-space:nowrap;
+  background:linear-gradient(#6f6f6f,#6f6f6f) padding-box,var(--btn) 0 0/32px 32px;background-blend-mode:multiply;
+  border:2px solid #000;outline:none;image-rendering:pixelated;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.28),inset 2px 0 0 rgba(255,255,255,.12),inset 0 -4px 0 rgba(0,0,0,.38)}
+.b:hover,.b:focus-visible{border-color:#fff;color:#ffffa0}
+.b:active{transform:translateY(1px)}
+.b.dis{color:#a0a0a0;filter:brightness(.7);cursor:default}
+.b.sq{width:40px;padding:0;flex:none}
+.b canvas{width:20px;height:20px;image-rendering:pixelated}
+.b.sel{border-color:#fff}
+.row{display:flex;gap:8px}.row>.b{flex:1}
+
+/* ---------- title screen ---------- */
+.title-col{position:absolute;left:50%;top:0;width:400px;margin-left:-200px;height:100%}
+#logo{position:absolute;left:50%;top:44px;transform:translateX(-50%);image-rendering:pixelated;filter:drop-shadow(0 6px 8px rgba(0,0,0,.45))}
+.splash{position:absolute;left:calc(50% + 150px);top:104px;color:#ffff00;font-size:16px;text-shadow:2px 2px 0 #3f3f00;
+  transform-origin:center;white-space:nowrap;animation:splash .5s ease-in-out infinite alternate;pointer-events:none;z-index:3}
+@keyframes splash{from{transform:translateX(-50%) rotate(-20deg) scale(1)}to{transform:translateX(-50%) rotate(-20deg) scale(1.08)}}
+.menu-btns{position:absolute;left:0;right:0;top:220px;display:flex;flex-direction:column;gap:8px}
+.menu-btns .gap{height:16px}
+.corner{position:absolute;bottom:6px;font-size:14px;color:#fff;text-shadow:2px 2px 0 #3f3f3f}
+
+/* tilted side panels */
+.side{position:absolute;top:110px;width:208px;padding:10px;display:flex;flex-direction:column;gap:6px;
+  background:rgba(0,0,0,.5);border:2px solid #000;box-shadow:inset 0 0 0 2px rgba(255,255,255,.14),0 14px 34px rgba(0,0,0,.5);
+  transform-style:preserve-3d;transition:transform .35s ease}
+.side.left{left:28px;transform:rotateY(24deg) rotateX(3deg);transform-origin:left center}
+.side.right{right:28px;transform:rotateY(-24deg) rotateX(3deg);transform-origin:right center}
+.side h4{font-weight:normal;font-size:12px;color:#a0a0a0;letter-spacing:1px;margin:2px 2px 4px;text-shadow:2px 2px 0 #222}
+.side .b{justify-content:flex-start;height:36px;font-size:14px}
+.acc{display:flex;align-items:center;gap:10px;padding:4px 2px 8px;border-bottom:2px solid rgba(255,255,255,.12);margin-bottom:2px}
+.acc canvas{width:36px;height:36px;image-rendering:pixelated;border:2px solid #000}
+.acc b{font-weight:normal;font-size:15px;display:block;text-shadow:2px 2px 0 #333}.acc small{font-size:11px;color:#55ff55}
+
+/* ---------- sub screens (Java 1.21 list style) with 3D flip ---------- */
+.screen{position:absolute;inset:0;display:none;transform-style:preserve-3d;backface-visibility:hidden}
+.screen.show{display:block}
+.screen.in{animation:flipIn .45s cubic-bezier(.2,.9,.25,1.12) both}
+.screen.out{display:block;animation:flipOut .24s ease-in both}
+@keyframes flipIn{from{transform:rotateY(-80deg) translateZ(80px);opacity:0}to{transform:none;opacity:1}}
+@keyframes flipOut{to{transform:rotateY(80deg) translateZ(80px);opacity:0}}
+.sh{position:absolute;left:0;right:0;top:0;height:64px;display:flex;align-items:center;justify-content:center;font-size:16px;text-shadow:2px 2px 0 #3f3f3f}
+.sl{position:absolute;left:0;right:0;top:64px;bottom:72px;background:rgba(0,0,0,.55);border-top:2px solid rgba(255,255,255,.22);border-bottom:2px solid rgba(255,255,255,.22);
+  overflow:auto;padding:8px 0;scrollbar-width:thin}
+.sl .wrap{width:440px;margin:0 auto;display:flex;flex-direction:column;gap:4px}
+.it{display:flex;align-items:center;gap:10px;padding:4px;border:2px solid transparent;cursor:pointer;min-height:44px}
+.it:hover{background:rgba(255,255,255,.05)}
+.it.sel{border-color:#fff;background:rgba(0,0,0,.4)}
+.it canvas{width:32px;height:32px;image-rendering:pixelated;flex:none}
+.it .t{flex:1;min-width:0}.it b{font-weight:normal;font-size:15px;display:block;text-shadow:2px 2px 0 #222}
+.it small{font-size:12px;color:#a0a0a0;display:block;margin-top:2px}
+.sf{position:absolute;left:0;right:0;bottom:16px;display:flex;justify-content:center;gap:8px}
+.sf .b{width:200px}
+.tg{font-size:13px;color:#a0a0a0}.tg.on{color:#55ff55}
+.ping{display:flex;gap:2px;align-items:flex-end;height:14px}.ping i{width:3px;background:#55ff55}
+.opts{width:620px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:6px 0}
+.sld{position:relative;height:40px;border:2px solid #000;background:#000;display:flex;align-items:center;justify-content:center;font-size:15px;text-shadow:2px 2px 0 #3f3f3f;cursor:pointer;
+  box-shadow:inset 0 0 0 2px #2b2b2b}
+.sld i{position:absolute;top:0;bottom:0;width:16px;background:linear-gradient(#6f6f6f,#6f6f6f) padding-box,var(--btn) 0 0/32px;background-blend-mode:multiply;border:2px solid #000;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.3),inset 0 -4px 0 rgba(0,0,0,.35)}
+.sld:hover i{border-color:#fff}
+.sld span{position:relative;pointer-events:none}
+.log{width:620px;margin:0 auto;font-size:12px;line-height:1.6;color:#ddd;white-space:pre-wrap;padding:4px 8px}
+.toast{position:absolute;right:0;top:0;width:320px;height:64px;display:flex;gap:12px;align-items:center;padding:0 14px;z-index:9;
+  background:#212121;border:2px solid #000;box-shadow:inset 0 0 0 2px #555;transform:translateY(-110%);transition:transform .4s ease}
+.toast.show{transform:none}
+.toast canvas{width:32px;height:32px;image-rendering:pixelated}
+.toast b{font-weight:normal;font-size:14px;color:#ffff55;display:block}.toast small{font-size:13px}
+#load{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#ef323d;z-index:20;transition:opacity .6s}
+#load .bar{width:300px;height:12px;border:2px solid #fff;padding:2px}#load .bar i{display:block;height:100%;width:0;background:#fff;transition:width .2s}
+#load b{font-weight:normal;font-size:16px}
+</style>
+</head>
+<body>
+<div id="root">
+  <canvas id="gl"></canvas>
+  <div id="vig"></div>
+  <div id="ui"><div id="tilt">
+    <!-- TITLE -->
+    <section class="screen show" data-s="title">
+      <canvas id="logo"></canvas>
+      <div class="splash" id="splash">Block by block!</div>
+
+      <aside class="side left">
+        <div class="acc"><canvas id="head" width="8" height="8"></canvas><div><b>Cloud_OP</b><small>● Microsoft</small></div></div>
+        <h4>LAUNCHER</h4>
+        <button class="b" data-go="versions"><canvas data-tex="grass_block_side"></canvas>Versions</button>
+        <button class="b" data-go="accounts"><canvas data-tex="birch_log"></canvas>Accounts</button>
+        <button class="b" data-go="skins"><canvas data-tex="oak_planks"></canvas>Skins</button>
+        <button class="b" data-go="music"><canvas data-tex="poppy"></canvas>Music</button>
+      </aside>
+
+      <div class="title-col">
+        <div class="menu-btns">
+          <button class="b" data-go="worlds">Singleplayer</button>
+          <button class="b" data-go="servers">Multiplayer</button>
+          <button class="b" data-go="mods">Mods (38)</button>
+          <div class="row" style="margin-top:16px">
+            <button class="b sq" title="Language" data-go="language"><canvas data-tex="grass_block_top"></canvas></button>
+            <button class="b" data-go="options">Options...</button>
+            <button class="b" id="quit">Quit Game</button>
+            <button class="b sq" title="Accessibility" data-go="options"><canvas data-tex="diamond_ore"></canvas></button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="side right">
+        <h4>PLAY</h4>
+        <button class="b" data-go="versions" style="background:linear-gradient(#3c8527,#3c8527) padding-box,var(--btn) 0 0/32px;background-blend-mode:multiply"><canvas data-tex="grass_block_side"></canvas>Fabric 1.21.4 ▸</button>
+        <h4 style="margin-top:6px">LIBRARY</h4>
+        <button class="b" data-go="shaders"><canvas data-tex="diamond_ore"></canvas>Shaders</button>
+        <button class="b" data-go="packs"><canvas data-tex="oak_leaves"></canvas>Resource Packs</button>
+        <button class="b" data-go="shots"><canvas data-tex="sand"></canvas>Screenshots</button>
+        <button class="b" data-go="console"><canvas data-tex="cobblestone"></canvas>Console</button>
+      </aside>
+
+      <div class="corner" style="left:6px">Fabric 1.21.4 (Modded)</div>
+      <div class="corner" style="right:6px" id="perf">Cloud_OP</div>
+    </section>
+    <div class="toast" id="toast"><canvas data-tex="diamond_ore"></canvas><div><b>Advancement Made!</b><small>Welcome back, Cloud_OP</small></div></div>
+  </div></div>
+  <div id="load"><b>Loading panorama...</b><div class="bar"><i id="lb"></i></div></div>
+</div>
+
+<script>/*__THREE__*/</script>
+<script>
+const TEX = /*__TEX__*/{};
+const PANO_BASES = ['assets/panorama/', 'https://raw.githubusercontent.com/saifanhussain678-droid/FIRE-LAUNCHER-/arena/e6e0cc14-fire-launcher/docs/assets/panorama/'];
+const LOGO_TEXT = 'BLOCK LAUNCHER';
+(async () => {
+'use strict';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const root = $('#root'), ui = $('#ui'), glc = $('#gl'), tilt = $('#tilt');
+
+/* ---------- images ---------- */
+const imgs = {};
+await Promise.all(Object.entries(TEX).map(([k, src]) => new Promise(res => { const im = new Image(); im.onload = () => { imgs[k] = im; res(); }; im.src = src; })));
+const paintIcons = (scope = document) => scope.querySelectorAll('canvas[data-tex]').forEach(c => { c.width = c.height = 16; const g = c.getContext('2d'); g.drawImage(imgs[c.dataset.tex], 0, 0, 16, 16, 0, 0, 16, 16); });
+paintIcons();
+(() => { const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'); let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const v = 205 + (r() * 50 | 0); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, y, 1, 1); }
+  document.documentElement.style.setProperty('--btn', `url(${c.toDataURL()})`); })();
+(() => { const g = $('#head').getContext('2d'); const P = ['HHHHHHHH', 'HHHHHHHH', 'HSSSSSSH', 'SSSSSSSS', 'SWBSSBWS', 'SSSNNSSS', 'SSMMMMSS', 'SSSSSSSS'];
+  const C = { H: '#2b1e12', S: '#b98a68', W: '#fff', B: '#3555b8', N: '#8a5a3f', M: '#5e3424' }; P.forEach((r, y) => [...r].forEach((ch, x) => { g.fillStyle = C[ch]; g.fillRect(x, y, 1, 1); })); })();
+
+/* ---------- always-landscape layout ---------- */
+let VW = 0, VH = 0, uiS = 1, renderer = null, camera = null;
+function layout() {
+  const iw = innerWidth, ih = innerHeight, portrait = ih > iw;
+  VW = portrait ? ih : iw; VH = portrait ? iw : ih;
+  root.style.width = VW + 'px'; root.style.height = VH + 'px';
+  root.style.transform = portrait ? `translateX(${iw}px) rotate(90deg)` : 'none';
+  uiS = VH / 540; if (VW / uiS < 980) uiS = VW / 980;
+  ui.style.width = (VW / uiS) + 'px'; ui.style.height = (VH / uiS) + 'px'; ui.style.transform = `scale(${uiS})`;
+  if (renderer) { renderer.setSize(VW, VH, false); camera.aspect = VW / VH; camera.updateProjectionMatrix(); }
+}
+addEventListener('resize', layout); addEventListener('orientationchange', () => setTimeout(layout, 250)); layout();
+
+/* ---------- logo (stone, extruded, like the Java title) ---------- */
+await document.fonts.load('40px MC');
+(() => {
+  const px = 2, fs = 22, pad = 8;  // logo drawn at low res then scaled x4 with nearest filtering
+  const m = document.createElement('canvas').getContext('2d'); m.font = `${fs}px MC`;
+  const w = Math.ceil(m.measureText(LOGO_TEXT).width) + pad * 2, h = fs + pad * 2;
+  const mk = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.font = `${fs}px MC`; g.textBaseline = 'middle'; return [c, g]; };
+  const [mask, mg] = mk(); mg.fillStyle = '#fff'; mg.fillText(LOGO_TEXT, pad, h / 2 + 1);
+  // threshold the mask so the pixels are hard
+  const md = mg.getImageData(0, 0, w, h); for (let i = 3; i < md.data.length; i += 4) md.data[i] = md.data[i] > 110 ? 255 : 0; mg.putImageData(md, 0, 0);
+  const [out, og] = mk();
+  const tint = (col) => { const [c, g] = mk(); g.drawImage(mask, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, w, h); return c; };
+  const black = tint('#000'), side = tint('#3b3b3b'), side2 = tint('#2a2a2a');
+  // outline
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]]) og.drawImage(black, dx, dy);
+  // extrusion (down-right)
+  for (let d = 3; d >= 1; d--) { og.drawImage(black, d + 1, d + 1); og.drawImage(d > 1 ? side2 : side, d, d); }
+  // stone face
+  const [face, fg] = mk(); fg.drawImage(mask, 0, 0); fg.globalCompositeOperation = 'source-in';
+  fg.fillStyle = fg.createPattern(imgs.stone, 'repeat'); fg.fillRect(0, 0, w, h);
+  fg.globalCompositeOperation = 'source-atop'; const gr = fg.createLinearGradient(0, pad, 0, h - pad); gr.addColorStop(0, 'rgba(255,255,255,.28)'); gr.addColorStop(.55, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(0,0,0,.25)'); fg.fillStyle = gr; fg.fillRect(0, 0, w, h);
+  og.drawImage(face, 0, 0);
+  const L = $('#logo'), S = 4; L.width = w * S; L.height = h * S; const lg = L.getContext('2d'); lg.imageSmoothingEnabled = false; lg.drawImage(out, 0, 0, w * S, h * S);
+  const maxW = 560; const k = Math.min(1, maxW / (w * S)); L.style.width = (w * S * k) + 'px'; L.style.height = (h * S * k) + 'px';
+})();
+
+/* ---------- panorama (pre-rendered, like the real Java title screen) ---------- */
+const lb = $('#lb');
+let loaded = 0;
+function loadFace(preset, i) {
+  return new Promise((res, rej) => {
+    let k = 0; const tryNext = () => { if (k >= PANO_BASES.length) return rej(new Error('panorama')); const im = new Image(); im.crossOrigin = 'anonymous';
+      im.onload = () => { loaded++; lb.style.width = (loaded / 6 * 100) + '%'; res(im); }; im.onerror = () => { k++; tryNext(); }; im.src = `${PANO_BASES[k]}${preset}/panorama_${i}.jpg`; };
+    tryNext();
+  });
+}
+renderer = new THREE.WebGLRenderer({ canvas: glc, antialias: false, powerPreference: 'high-performance' });
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const MAXPR = Math.min(window.devicePixelRatio || 1, 3); renderer.setPixelRatio(MAXPR);
+const scene = new THREE.Scene();
+camera = new THREE.PerspectiveCamera(78, 1, .1, 100); camera.rotation.order = 'YXZ';
+layout();
+const panoMat = new THREE.ShaderMaterial({
+  uniforms: { map: { value: null }, map2: { value: null }, mixK: { value: 0 } }, side: THREE.BackSide, depthWrite: false,
+  vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: `uniform samplerCube map; uniform samplerCube map2; uniform float mixK; varying vec3 vD;
+    void main(){ vec3 d = normalize(vD); vec4 c = textureCube(map, d); if (mixK > 0.0) c = mix(c, textureCube(map2, d), mixK); gl_FragColor = c;
+#include <colorspace_fragment>
+    }` });
+scene.add(new THREE.Mesh(new THREE.BoxGeometry(10, 10, 10), panoMat));
+const cubes = {};
+async function loadPreset(p) {
+  if (cubes[p]) return cubes[p];
+  const ims = await Promise.all([0, 1, 2, 3, 4, 5].map(i => loadFace(p, i)));
+  const t = new THREE.CubeTexture(ims); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); t.needsUpdate = true;
+  return (cubes[p] = t);
+}
+const hr = new Date().getHours(); let preset = (hr >= 17 || hr < 6) ? 'sunset' : 'day';
+try { panoMat.uniforms.map.value = await loadPreset(preset); }
+catch (e) { $('#load b').textContent = 'Could not load panorama'; }
+$('#load').style.opacity = 0; setTimeout(() => $('#load').remove(), 700);
+glc.classList.add('on'); ui.classList.add('on');
+setTimeout(() => $('#toast').classList.add('show'), 1600); setTimeout(() => $('#toast').classList.remove('show'), 5600);
+async function setPreset(p) {
+  if (p === preset) return; const t = await loadPreset(p);
+  panoMat.uniforms.map2.value = t; const t0 = performance.now();
+  const fade = now => { const k = Math.min(1, (now - t0) / 1500); panoMat.uniforms.mixK.value = k; if (k < 1) requestAnimationFrame(fade); else { panoMat.uniforms.map.value = t; panoMat.uniforms.mixK.value = 0; } };
+  requestAnimationFrame(fade); preset = p;
+}
+
+// 3D tilt follows the finger / mouse / phone gyro
+let tx = 0, ty = 0;
+addEventListener('pointermove', e => { const r = root.getBoundingClientRect(); const portrait = innerHeight > innerWidth;
+  const nx = portrait ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width; const ny = portrait ? 1 - (e.clientX - r.left) / r.width : (e.clientY - r.top) / r.height;
+  tx = (nx - .5) * 2; ty = (ny - .5) * 2; });
+addEventListener('deviceorientation', e => { if (e.gamma == null) return; tx = Math.max(-1, Math.min(1, (e.beta || 0) / 25)); ty = Math.max(-1, Math.min(1, (e.gamma || 0) / 25 + .3)); });
+
+const t0 = performance.now(); let fr = 0, ft = t0, last = t0;
+const perf = $('#perf');
+function frame(now) {
+  const t = (now - t0) / 1000;
+  camera.rotation.y = -t * (Math.PI * 2 / 200);            // one full turn every 200 s, like the Java title
+  camera.rotation.x = .02 + Math.sin(t * .05) * .04;
+  tilt.style.transform = tiltOn ? `rotateY(${tx * 4}deg) rotateX(${-ty * 3}deg)` : 'none';
+  renderer.render(scene, camera);
+  fr++; if (now - ft > 1000) { const fps = fr * 1000 / (now - ft); fr = 0; ft = now; if (fps < 28 && renderer.getPixelRatio() > 1.25) { renderer.setPixelRatio(renderer.getPixelRatio() - .5); layout(); } }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.__title = { setPreset, go: n => show(n) };
+
+/* ---------- sub screens ---------- */
+const it = (tex, name, sub, right = '') => `<div class="it"><canvas data-tex="${tex}"></canvas><div class="t"><b>${name}</b><small>${sub}</small></div>${right}</div>`;
+const tg = on => `<span class="tg${on ? ' on' : ''}">${on ? 'ON' : 'OFF'}</span>`;
+const ping = n => `<div class="ping">${[4, 7, 10, 14].map((h, i) => `<i style="height:${h}px;${i >= n ? 'opacity:.2' : ''}"></i>`).join('')}</div>`;
+const scr = (title, body, foot) => `<div class="sh">${title}</div><div class="sl">${body}</div><div class="sf">${foot}</div>`;
+const list = rows => `<div class="wrap">${rows.join('')}</div>`;
+const done = '<button class="b" data-go="title">Done</button>';
+const sld = (label, v, min, max, unit) => `<div class="sld" data-min="${min}" data-max="${max}" data-v="${v}" data-unit="${unit}" data-label="${label}"><i></i><span></span></div>`;
+const SCREENS = {
+  worlds: scr('Select World', list([['grass_block_side', 'New World', 'Survival Mode · 1.21.4 · Today 18:20'], ['sand', 'Desert Base', 'Creative Mode · Yesterday'], ['snow', 'Hardcore Peaks', 'Hardcore Mode · Day 214'], ['oak_log', 'Forest Survival', 'Survival Mode · 3 days ago']].map(r => it(...r)) ),
+    '<button class="b">Play Selected World</button><button class="b">Create New World</button><button class="b" data-go="title">Cancel</button>'),
+  servers: scr('Play Multiplayer', list([['grass_block_side', 'Hypixel', 'mc.hypixel.net · 52,318/200,000', 4], ['diamond_ore', 'Cloud SMP', 'Friends only · 12/50', 4], ['sand', 'Skyblock Realm', '3/10', 3], ['snow', 'Bedwars EU', '9,120/20,000', 2]].map(([a, b, c, p]) => it(a, b, c, ping(p)))),
+    '<button class="b">Join Server</button><button class="b">Direct Connection</button><button class="b">Add Server</button><button class="b" data-go="title">Back</button>'),
+  mods: scr('Mods', list([['iron_ore', 'Sodium', 'Rendering · 0.6.5', 1], ['diamond_ore', 'Iris Shaders', 'Shaders · 1.8.1', 1], ['oak_planks', 'Mod Menu', 'UI · 13.0', 1], ['grass_block_side', 'Lithium', 'Performance', 1], ['coal_ore', 'Zoomify', 'Utility', 0], ['snow', 'Entity Culling', 'Performance', 1], ['birch_log', 'Account Switcher', 'Cloud Client', 1]].map(([a, b, c, o]) => it(a, b, c, tg(o)))),
+    '<button class="b">Browse Modrinth</button><button class="b">Open Mods Folder</button>' + done),
+  versions: scr('Versions', list([['grass_block_side', 'Fabric 1.21.4', 'Installed · Cloud Client', 'Play'], ['grass_block_side', '1.21.4', 'Release · Installed', 'Play'], ['snow', '26.3 Snapshot', 'Snapshot', 'Install'], ['sand', '1.21.1', 'Release', 'Install'], ['oak_log', '1.20.6', 'Release', 'Install'], ['stone', '1.8.9', 'PvP classic', 'Install']].map(([a, b, c, x]) => it(a, b, c, `<button class="b" style="height:32px;font-size:13px;width:90px;flex:none">${x}</button>`))),
+    '<button class="b">Release</button><button class="b">Fabric</button><button class="b">Forge</button>' + done),
+  accounts: scr('Accounts', list([it('birch_log', 'Cloud_OP', 'Microsoft · Active', '<span class="tg on">●</span>'), it('oak_log', 'Builder_99', 'Offline account'), it('stone', 'PvP_Alt', 'Microsoft')]),
+    '<button class="b">Add Microsoft</button><button class="b">Add Offline</button>' + done),
+  skins: scr('Skins', list([['oak_planks', 'Default', 'Classic arms · Active'], ['birch_log', 'Explorer', 'Slim arms'], ['diamond_ore', 'Diamond Knight', 'Classic arms'], ['snow', 'Winter', 'Slim arms']].map(r => it(...r))), '<button class="b">Upload Skin</button><button class="b">Apply</button>' + done),
+  music: scr('Music', list([['poppy', 'C418 - Sweden', 'Playing · Menu'], ['grass_block_side', 'C418 - Wet Hands', 'Menu'], ['snow', 'C418 - Subwoofer Lullaby', 'Night'], ['dandelion', 'Lena Raine - Pigstep', 'Nether']].map(r => it(...r))), '<button class="b">Previous</button><button class="b" id="mp">Pause</button><button class="b">Next</button>' + done),
+  shaders: scr('Shader Packs', list([['diamond_ore', 'Complementary Reimagined', 'Ultra · Realistic', 1], ['snow', 'BSL Shaders', 'High', 0], ['grass_block_top', "Sildur's Vibrant", 'Medium', 0], ['stone', '(off)', 'Vanilla look', 0]].map(([a, b, c, o]) => it(a, b, c, tg(o)))), '<button class="b">Open Folder</button>' + done),
+  packs: scr('Select Resource Packs', list([['grass_block_side', 'Pixel Perfection', '16x · Selected', 1], ['oak_leaves', 'Fresh Animations', 'Selected', 1], ['sand', 'Faithful 32x', 'Available', 0], ['iron_ore', 'Low Fire', 'PvP', 0]].map(([a, b, c, o]) => it(a, b, c, tg(o)))), '<button class="b">Open Pack Folder</button>' + done),
+  shots: scr('Screenshots', list([['grass_block_side', '2026-11-23_18.20.11.png', '2560 x 1440'], ['sand', '2026-11-22_21.04.55.png', '2560 x 1440'], ['snow', '2026-11-20_09.12.03.png', '1920 x 1080']].map(r => it(...r))), '<button class="b">Open Folder</button>' + done),
+  console: scr('Console', `<div class="log">[18:20:01] [main/INFO]: Loading Minecraft 1.21.4 with Fabric Loader 0.16.10
+[18:20:02] [main/INFO]: Loading 38 mods
+[18:20:03] [Render thread/INFO]: Sodium renderer active
+[18:20:03] [Render thread/INFO]: Iris: Complementary Reimagined
+[18:20:04] [main/INFO]: Backend library: LWJGL version 3.3.3
+[18:20:05] [Render thread/INFO]: Sound engine started
+[18:20:07] [Render thread/INFO]: Cloud_OP joined the game</div>`, '<button class="b">Copy Log</button>' + done),
+  language: scr('Language...', list([['grass_block_top', 'English (US)', 'Selected'], ['sand', 'हिन्दी (भारत)', 'Hindi'], ['snow', 'Español', 'Spanish'], ['oak_planks', 'Русский', 'Russian']].map(r => it(...r))), done),
+  options: scr('Options', `<div class="opts">
+      ${sld('FOV', 78, 30, 110, '')}<button class="b" id="optPano">Panorama: Auto</button>
+      <button class="b" id="optQ">Quality: Ultra 4K</button>${sld('Render Distance', 12, 2, 32, ' chunks')}
+      ${sld('Music', 70, 0, 100, '%')}${sld('RAM', 4, 1, 12, ' GB')}
+      <button class="b" id="optTilt">3D Tilt: ON</button><button class="b">Controls...</button>
+      <button class="b">Video Settings...</button><button class="b">Resource Packs...</button></div>`, done),
+};
+const tiltEl = $('#tilt');
+for (const [k, html] of Object.entries(SCREENS)) { const s = document.createElement('section'); s.className = 'screen'; s.dataset.s = k; s.innerHTML = html; tiltEl.appendChild(s); }
+paintIcons(tiltEl);
+function paintSld(el) { const min = +el.dataset.min, max = +el.dataset.max, v = +el.dataset.v, k = (v - min) / (max - min);
+  el.querySelector('i').style.left = `calc(${k * 100}% - ${k * 16}px)`; el.querySelector('span').textContent = `${el.dataset.label}: ${v}${el.dataset.unit}`; }
+$$('.sld').forEach(el => { paintSld(el); const set = e => { const r = el.getBoundingClientRect(), portrait = innerHeight > innerWidth;
+  const k = portrait ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width; const min = +el.dataset.min, max = +el.dataset.max;
+  el.dataset.v = Math.round(min + Math.min(1, Math.max(0, k)) * (max - min)); paintSld(el); if (el.dataset.label === 'FOV') { camera.fov = +el.dataset.v; camera.updateProjectionMatrix(); } };
+  el.addEventListener('pointerdown', e => { set(e); const mv = ev => set(ev), up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); }; addEventListener('pointermove', mv); addEventListener('pointerup', up); }); });
+
+let cur = 'title', busy = false, tiltOn = true;
+function show(n) {
+  if (n === cur || busy || !document.querySelector(`.screen[data-s="${n}"]`)) return; busy = true;
+  const a = document.querySelector(`.screen[data-s="${cur}"]`), b = document.querySelector(`.screen[data-s="${n}"]`);
+  a.classList.remove('show', 'in'); a.classList.add('out');
+  setTimeout(() => { a.classList.remove('out'); b.classList.add('show', 'in'); cur = n; setTimeout(() => { b.classList.remove('in'); busy = false; }, 460); }, 240);
+}
+const Q = [['Ultra 4K', MAXPR], ['Fancy 2K', Math.min(MAXPR, 2)], ['Fast HD', 1]]; let qi = 0;
+document.addEventListener('click', e => {
+  const row = e.target.closest('.it'); if (row) { row.parentElement.querySelectorAll('.it').forEach(x => x.classList.toggle('sel', x === row)); const t = row.querySelector('.tg'); if (t && e.target.closest('.tg')) { const on = !t.classList.contains('on'); t.classList.toggle('on', on); t.textContent = on ? 'ON' : 'OFF'; } }
+  const go = e.target.closest('[data-go]'); if (go) return show(go.dataset.go);
+  const id = e.target.closest('button')?.id;
+  if (id === 'quit') { const q = $('#quit'); q.textContent = 'Are you sure?'; setTimeout(() => q.textContent = 'Quit Game', 1500); }
+  if (id === 'optPano') { const n = preset === 'day' ? 'sunset' : 'day'; setPreset(n); e.target.closest('button').textContent = 'Panorama: ' + (n === 'day' ? 'Day' : 'Sunset'); }
+  if (id === 'optQ') { qi = (qi + 1) % Q.length; renderer.setPixelRatio(Q[qi][1]); layout(); e.target.closest('button').textContent = 'Quality: ' + Q[qi][0]; }
+  if (id === 'optTilt') { tiltOn = !tiltOn; $$('.side').forEach(s => s.style.transform = tiltOn ? '' : 'none'); if (!tiltOn) { tx = ty = 0; } e.target.closest('button').textContent = '3D Tilt: ' + (tiltOn ? 'ON' : 'OFF'); }
+  if (id === 'mp') { const b = $('#mp'); b.textContent = b.textContent === 'Pause' ? 'Play' : 'Pause'; }
+});
+const SPL = ['Block by block!', 'Also try 4K!', 'Now in 3D!', 'Punch a tree!', '100% pure blocks!', 'Fabric powered!', 'Sunsets included!', 'Made in Rajasthan!'];
+$('#splash').textContent = SPL[(Math.random() * SPL.length) | 0];
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>panorama renderer</title>
+<style>html,body{margin:0;background:#000}canvas{display:block}</style></head>
+<body>
+<!-- Offline renderer for the title-screen panorama. Driven by tools/mc_ui/render_panorama.mjs -->
+<script src="vendor/three.min.js"></script>
+<script>
+const TEXNAMES = ['grass_block_top','grass_block_side','dirt','stone','sand','gravel','oak_log','oak_log_top','oak_leaves','birch_log','birch_log_top',
+  'coal_ore','iron_ore','diamond_ore','grass','poppy','dandelion','fern','water_still','snow','grass_block_snow','oak_planks','cobblestone','sun'];
+const GRASS = [0.55, 0.98, 0.53], FOLIAGE = [0.46, 0.86, 0.36], BIRCH = [0.62, 0.86, 0.48];
+const TINT = { grass_block_top: GRASS, grass: GRASS, fern: GRASS, oak_leaves: FOLIAGE };
+
+window.renderPanorama = async function (opts) {
+  const N = opts.size || 2048, PRESET = opts.preset || 'day';
+  // ---------- textures ----------
+  const imgs = {};
+  await Promise.all(TEXNAMES.map(n => new Promise(res => { const im = new Image(); im.onload = () => { imgs[n] = im; res(); }; im.src = 'textures/' + n + '.png'; })));
+  function tinted(img, t) { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height); for (let i = 0; i < d.data.length; i += 4) { d.data[i] *= t[0]; d.data[i + 1] *= t[1]; d.data[i + 2] *= t[2]; } g.putImageData(d, 0, 0); return c; }
+  for (const k in TINT) imgs[k] = tinted(imgs[k], TINT[k]);
+  imgs.birch_leaves = tinted(imgs.oak_leaves_raw || (await (async () => { const im = new Image(); im.src = 'textures/oak_leaves.png'; await im.decode(); return im; })()), BIRCH);
+  { const c = document.createElement('canvas'); c.width = c.height = 16; c.getContext('2d').drawImage(imgs.water_still, 0, 0, 16, 16, 0, 0, 16, 16); imgs.water = c; }
+
+  // ---------- world ----------
+  const SX = 320, SZ = 320, SY = 112, SEA = 30, SEED = opts.seed || 20261;
+  const A = 0, GRS = 1, DIRT = 2, STONE = 3, SAND = 4, WATER = 5, OAK = 6, OAKL = 7, BIRCH_ = 8, BIRL = 9, GRAVEL = 10,
+        COAL = 11, IRON = 12, DIA = 13, TALL = 15, POPPY = 16, DANDE = 17, FERN = 18, SNOWG = 19, PLANK = 20, COBBLE = 21;
+  const vox = new Uint8Array(SX * SY * SZ);
+  const I = (x, y, z) => x + z * SX + y * SX * SZ;
+  const get = (x, y, z) => (x < 0 || z < 0 || x >= SX || z >= SZ || y < 0 || y >= SY) ? A : vox[I(x, y, z)];
+  const isPlant = b => b >= TALL && b <= FERN;
+  const isLeaf = b => b === OAKL || b === BIRL;
+  const isOpaque = b => b !== A && b !== WATER && !isLeaf(b) && !isPlant(b);
+  function h2(x, y, s = 0) { let n = (x * 374761393 + y * 668265263 + (SEED + s) * 1442695041) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); n ^= n >>> 16; return (n >>> 0) / 4294967295; }
+  function vn(x, y, s) { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    const a = h2(xi, yi, s), b = h2(xi + 1, yi, s), c = h2(xi, yi + 1, s), d = h2(xi + 1, yi + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }
+  function fbm(x, y, o, s = 0) { let t = 0, a = .5, f = 1, n = 0; for (let i = 0; i < o; i++) { t += vn(x * f, y * f, s + i * 17) * a; n += a; a *= .5; f *= 2.03; } return t / n; }
+
+  const H = new Int16Array(SX * SZ);
+  for (let z = 0; z < SZ; z++) for (let x = 0; x < SX; x++) {
+    const base = fbm(x / 80, z / 80, 6, 1);
+    const mt = Math.max(0, fbm(x / 95 + 50, z / 95 + 50, 5, 2) - .45) * 3;
+    const river = Math.abs(fbm(x / 120 + 7, z / 120 + 3, 3, 5) - .5);
+    let h = SEA - 6 + base * 26 + mt * mt * 58 + mt * 10;
+    { const k = Math.min(1, Math.max(0, (river - .03) / .09)), sk = k * k * (3 - 2 * k); const bed = SEA - 2 - Math.max(0, .03 - river) * 60; h = bed + (h - bed) * sk; if (river < .03) h = Math.min(h, bed); }
+    H[x + z * SX] = Math.max(4, Math.min(SY - 14, Math.floor(h)));
+  }
+  // camera spot: a grassy hilltop with water and mountains in view
+  let best = null;
+  for (let z = 70; z < 250; z += 3) for (let x = 70; x < 250; x += 3) {
+    const h = H[x + z * SX]; if (h < SEA + 8 || h > SEA + 26) continue;
+    let open = 0, water = 0, mount = 0;
+    for (let k = 0; k < 48; k++) { const a = k / 48 * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+      let blocked = false; for (let r = 4; r <= 34; r += 2) { const hh = H[(x + Math.round(ca * r)) + (z + Math.round(sa * r)) * SX]; if (hh > h + 1) { blocked = true; break; } }
+      if (!blocked) open++;
+      let w = false, m = false;
+      for (let r = 14; r <= 60; r += 4) if (H[(x + Math.round(ca * r)) + (z + Math.round(sa * r)) * SX] < SEA) w = true;
+      for (let r = 50; r <= 120; r += 6) if (H[(x + Math.round(ca * r)) + (z + Math.round(sa * r)) * SX] > SEA + 34) m = true;
+      water += w; mount += m; }
+    const score = open * 2 + Math.min(water, 20) * 1.5 + Math.min(mount, 24);
+    if (!best || score > best.s) best = { x, z, s: score, open, water, mount };
+  }
+  const cx0 = best.x, cz0 = best.z;
+  // flatten a little terrace for the cabin & camera
+  const camH = H[cx0 + cz0 * SX];
+  for (let dz = -30; dz <= 8; dz++) for (let dx = -8; dx <= 20; dx++) { const ex = Math.max(0, Math.abs(dx - 6) - 9), ez = Math.max(0, Math.abs(dz + 11) - 15); const d = Math.hypot(ex, ez); if (d > 4) continue; const k = cx0 + dx + (cz0 + dz) * SX; H[k] = Math.round(H[k] + (camH - H[k]) * Math.min(1, (4 - d) / 3)); }
+
+  for (let z = 0; z < SZ; z++) for (let x = 0; x < SX; x++) {
+    const h = H[x + z * SX]; const beach = h <= SEA + 1, snowy = h > SEA + 40 + h2(x, z, 12) * 4;
+    for (let y = 0; y <= h; y++) {
+      let b = STONE;
+      if (y === h) b = beach ? (h < SEA - 2 && h2(x, z, 9) > .45 ? GRAVEL : SAND) : snowy ? SNOWG : (h > SEA + 34 && fbm(x / 6, z / 6, 2, 13) > .55 ? STONE : GRS);
+      else if (y >= h - 3) b = beach ? SAND : (h > SEA + 34 ? STONE : DIRT);
+      else { const o = h2(x * 3 + y, z * 5 - y, 3); if (o > .993) b = DIA; else if (o > .978) b = IRON; else if (o > .955) b = COAL; }
+      vox[I(x, y, z)] = b;
+    }
+    for (let y = h + 1; y <= SEA; y++) vox[I(x, y, z)] = WATER;
+  }
+  // small cabin next to the camera
+  const set = (x, y, z, b) => { if (x >= 0 && z >= 0 && x < SX && z < SZ && y >= 0 && y < SY) vox[I(x, y, z)] = b; };
+  { const bx = cx0 + 9, bz = cz0 - 24, by = camH;
+    for (let x = 0; x < 7; x++) for (let z = 0; z < 6; z++) { set(bx + x, by, bz + z, COBBLE); for (let y = 1; y <= 6; y++) set(bx + x, by + y, bz + z, A); }
+    for (let y = 1; y <= 3; y++) for (let x = 0; x < 7; x++) for (let z = 0; z < 6; z++) {
+      const edge = x === 0 || x === 6 || z === 0 || z === 5; if (!edge) continue;
+      const corner = (x === 0 || x === 6) && (z === 0 || z === 5);
+      let b = corner ? OAK : PLANK; if (y === 2 && !corner && (x === 3 || z === 2 || z === 3)) b = A; if (z === 5 && x === 3 && y <= 2) b = A;
+      set(bx + x, by + y, bz + z, b); }
+    for (let s = 0; s <= 3; s++) for (let x = s - 1; x <= 7 - s; x++) for (let z = -1; z <= 6; z++) {
+      const y = by + 4 + s; if (x === s - 1 || x === 7 - s || s === 3) set(bx + x, y, bz + z, COBBLE); else if (z === 0 || z === 5) set(bx + x, y, bz + z, PLANK); }
+    // path to the cabin door
+    for (let k = 0; k < 6; k++) set(bx + 3, by, bz + 6 + k, GRAVEL);
+  }
+  // vegetation
+  function leaf(x, y, z, L) { if (get(x, y, z) === A) set(x, y, z, L); }
+  for (let z = 3; z < SZ - 3; z++) for (let x = 3; x < SX - 3; x++) {
+    const h = H[x + z * SX]; if (vox[I(x, h, z)] !== GRS || get(x, h + 1, z) !== A) continue;
+    const dc = Math.hypot(x - cx0, z - cz0); if (dc < 22 || (Math.abs(x - cx0 - 12) < 9 && Math.abs(z - cz0 + 21) < 8)) { if (h2(x, z, 30) < .22) set(x, h + 1, z, h2(x, z, 31) < .06 ? POPPY : h2(x, z, 31) < .1 ? DANDE : TALL); continue; }
+    const forest = fbm(x / 44 + 9, z / 44 + 9, 3, 4);
+    const chance = .004 + Math.max(0, forest - .48) * .26;
+    const r = h2(x, z, 5);
+    if (r < chance) {
+      const birch = h2(x, z, 6) < .28, T = birch ? BIRCH_ : OAK, L = birch ? BIRL : OAKL;
+      const big = !birch && h2(x, z, 14) < .12;
+      const th = (birch ? 5 : 4) + (h2(x, z, 7) * 3 | 0) + (big ? 3 : 0);
+      for (let k = 1; k <= th; k++) set(x, h + k, z, T);
+      const top = h + th, R = big ? 3 : 2;
+      for (let dy = -2 - (big ? 1 : 0); dy <= 1; dy++) {
+        const rad = dy <= -1 ? R : R - 1;
+        for (let dx = -rad; dx <= rad; dx++) for (let dz = -rad; dz <= rad; dz++) {
+          if (Math.abs(dx) === rad && Math.abs(dz) === rad && (dy === 1 || h2(x + dx, z + dz, 8 + dy) < .5)) continue;
+          if (big && Math.hypot(dx, dz) > R + .3) continue;
+          leaf(x + dx, top + dy, z + dz, L);
+        }
+      }
+      leaf(x, top + 1, z, L);
+    } else if (r < chance + .2 * (1 - forest * .4)) {
+      const p = h2(x, z, 11); set(x, h + 1, z, p < .05 ? POPPY : p < .1 ? DANDE : p < .28 ? FERN : TALL);
+    }
+  }
+
+  // ---------- meshing ----------
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1); renderer.setSize(N, N, false); renderer.outputColorSpace = THREE.SRGBColorSpace;
+  document.body.appendChild(renderer.domElement);
+  const aniso = renderer.capabilities.getMaxAnisotropy();
+  const mats = {};
+  function tex(img) { const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestMipmapLinearFilter; t.anisotropy = aniso; t.needsUpdate = true; return t; }
+  function mat(name, cut) { const k = name + (cut ? '_c' : ''); return mats[k] || (mats[k] = new THREE.MeshBasicMaterial({ map: tex(imgs[name]), vertexColors: true, ...(cut ? { alphaTest: .5, side: THREE.DoubleSide } : {}) })); }
+  function faceTex(b, f) {
+    switch (b) {
+      case GRS: return f === 2 ? 'grass_block_top' : f === 3 ? 'dirt' : 'grass_block_side';
+      case SNOWG: return f === 2 ? 'snow' : f === 3 ? 'dirt' : 'grass_block_snow';
+      case OAK: return f === 2 || f === 3 ? 'oak_log_top' : 'oak_log';
+      case BIRCH_: return f === 2 || f === 3 ? 'birch_log_top' : 'birch_log';
+      case DIRT: return 'dirt'; case STONE: return 'stone'; case SAND: return 'sand'; case GRAVEL: return 'gravel';
+      case COAL: return 'coal_ore'; case IRON: return 'iron_ore'; case DIA: return 'diamond_ore';
+      case OAKL: return 'oak_leaves'; case BIRL: return 'birch_leaves'; case PLANK: return 'oak_planks'; case COBBLE: return 'cobblestone';
+    }
+  }
+  const FACES = [
+    { n: [1, 0, 0], c: [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]], s: .6 },
+    { n: [-1, 0, 0], c: [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]], s: .6 },
+    { n: [0, 1, 0], c: [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]], s: 1 },
+    { n: [0, -1, 0], c: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], s: .5 },
+    { n: [0, 0, 1], c: [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], s: .8 },
+    { n: [0, 0, -1], c: [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]], s: .8 },
+  ];
+  const UVS = [[0, 0], [1, 0], [1, 1], [0, 1]], AOV = [.45, .64, .83, 1];
+  // sky light: how much of the sky a position can see (shade under trees and overhangs)
+  const top = new Int16Array(SX * SZ).fill(-1);
+  for (let z = 0; z < SZ; z++) for (let x = 0; x < SX; x++) for (let y = SY - 1; y >= 0; y--) { const b = vox[I(x, y, z)]; if (b !== A && !isPlant(b) && b !== WATER) { top[x + z * SX] = y; break; } }
+  const sky = (x, y, z) => { if (x < 0 || z < 0 || x >= SX || z >= SZ) return 1; return y > top[x + z * SX] ? 1 : .62; };
+  const buckets = new Map();
+  const bucket = m => buckets.get(m) || (buckets.set(m, { p: [], u: [], c: [], i: [] }), buckets.get(m));
+  function quad(bk, pts, cols, flip) { const o = bk.p.length / 3;
+    for (let k = 0; k < 4; k++) { bk.p.push(...pts[k]); bk.u.push(...UVS[k]); bk.c.push(cols[k], cols[k], cols[k]); }
+    if (flip) bk.i.push(o + 1, o + 2, o + 3, o + 1, o + 3, o); else bk.i.push(o, o + 1, o + 2, o, o + 2, o + 3); }
+  const occ = (x, y, z) => isOpaque(get(x, y, z)) ? 1 : 0;
+  for (let y = 0; y < SY; y++) for (let z = 0; z < SZ; z++) for (let x = 0; x < SX; x++) {
+    const b = vox[I(x, y, z)]; if (b === A) continue;
+    if (b === WATER) { if (get(x, y + 1, z) !== WATER) { const t = y + .875, s = sky(x, y + 1, z); quad(bucket('water'), [[x, t, z + 1], [x + 1, t, z + 1], [x + 1, t, z], [x, t, z]], [s, s, s, s], false); } continue; }
+    if (isPlant(b)) {
+      const name = b === POPPY ? 'poppy' : b === DANDE ? 'dandelion' : b === FERN ? 'fern' : 'grass';
+      const bk = bucket(mat(name, true)), j = (h2(x, z, 21) - .5) * .3, e = .15, s = .95 * sky(x, y, z);
+      quad(bk, [[x + e + j, y, z + e], [x + 1 - e + j, y, z + 1 - e], [x + 1 - e + j, y + 1, z + 1 - e], [x + e + j, y + 1, z + e]], [s, s, s, s], false);
+      quad(bk, [[x + e + j, y, z + 1 - e], [x + 1 - e + j, y, z + e], [x + 1 - e + j, y + 1, z + e], [x + e + j, y + 1, z + 1 - e]], [s, s, s, s], false);
+      continue;
+    }
+    const leafy = isLeaf(b);
+    for (let f = 0; f < 6; f++) {
+      const F = FACES[f], nx = x + F.n[0], ny = y + F.n[1], nz = z + F.n[2], nb = get(nx, ny, nz);
+      if (isOpaque(nb) || (leafy && nb === b)) continue;
+      if (nx < 0 || nz < 0 || nx >= SX || nz >= SZ) continue;
+      const m = mat(faceTex(b, f), leafy);
+      const cols = [], pts = [];
+      const t = [0, 1, 2].filter(a => F.n[a] === 0);
+      const sl = sky(nx, ny, nz);
+      for (let k = 0; k < 4; k++) {
+        const c = F.c[k]; pts.push([x + c[0], y + c[1], z + c[2]]);
+        const d0 = c[t[0]] * 2 - 1, d1 = c[t[1]] * 2 - 1;
+        const o0 = [nx, ny, nz], o1 = [nx, ny, nz], o2 = [nx, ny, nz];
+        o0[t[0]] += d0; o1[t[1]] += d1; o2[t[0]] += d0; o2[t[1]] += d1;
+        const s1 = occ(...o0), s2 = occ(...o1), cc = occ(...o2);
+        const ao = s1 && s2 ? 0 : 3 - (s1 + s2 + cc);
+        cols.push(F.s * AOV[ao] * sl);
+      }
+      quad(bucket(m), pts, cols, cols[0] + cols[2] < cols[1] + cols[3]);
+    }
+  }
+  const scene = new THREE.Scene();
+  const waterTex = tex(imgs.water); waterTex.minFilter = THREE.LinearMipmapLinearFilter;
+  const waterMat = new THREE.MeshBasicMaterial({ map: waterTex, vertexColors: true, transparent: true, opacity: .8, depthWrite: false });
+  const lightMats = [...Object.values(mats), waterMat];
+  for (const [m, bk] of buckets) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(bk.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(bk.u, 2));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(bk.c, 3)); g.setIndex(bk.i);
+    const mesh = new THREE.Mesh(g, m === 'water' ? waterMat : m); if (m === 'water') mesh.renderOrder = 2; scene.add(mesh);
+  }
+  // clouds
+  const CL = 12, CN = 48, CY = 96;
+  { const p = [], c = [], idx = []; const cm = (x, z) => fbm(x / 5, z / 5, 3, 30) > .57;
+    const push = (pts, s) => { const o = p.length / 3; pts.forEach(q => { p.push(...q); c.push(s, s, s); }); idx.push(o, o + 1, o + 2, o, o + 2, o + 3); };
+    for (let z = -CN; z < CN; z++) for (let x = -CN; x < CN; x++) { if (!cm(x, z)) continue; const X = cx0 + x * CL, Z = cz0 + z * CL, Y = CY, T = 4;
+      push([[X, Y + T, Z + CL], [X + CL, Y + T, Z + CL], [X + CL, Y + T, Z], [X, Y + T, Z]], 1);
+      push([[X, Y, Z], [X + CL, Y, Z], [X + CL, Y, Z + CL], [X, Y, Z + CL]], .72);
+      if (!cm(x + 1, z)) push([[X + CL, Y, Z + CL], [X + CL, Y, Z], [X + CL, Y + T, Z], [X + CL, Y + T, Z + CL]], .86);
+      if (!cm(x - 1, z)) push([[X, Y, Z], [X, Y, Z + CL], [X, Y + T, Z + CL], [X, Y + T, Z]], .86);
+      if (!cm(x, z + 1)) push([[X, Y, Z + CL], [X + CL, Y, Z + CL], [X + CL, Y + T, Z + CL], [X, Y + T, Z + CL]], .92);
+      if (!cm(x, z - 1)) push([[X + CL, Y, Z], [X, Y, Z], [X, Y + T, Z], [X + CL, Y + T, Z]], .92); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(idx);
+    var cloudMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .8, depthWrite: false });
+    const cl = new THREE.Mesh(g, cloudMat); cl.renderOrder = 3; scene.add(cl); }
+
+  // ---------- sky / light presets ----------
+  const P = {
+    day:    { top: 0x5f93ff, hor: 0xbfd7ff, glow: 0xfff1c9, glowK: .35, light: [1, 1, 1], sun: [.55, .42, -.72], fog: [96, 150] },
+    sunset: { top: 0x3b4a86, hor: 0xffa565, glow: 0xff6a2b, glowK: 1, light: [1, .82, .68], sun: [.9, .06, -.42], fog: [80, 140] },
+  }[PRESET];
+  const L = new THREE.Color(...P.light);
+  lightMats.forEach(m => m.color.copy(L)); cloudMat.color.copy(L);
+  scene.fog = new THREE.Fog(P.hor, P.fog[0], P.fog[1]);
+  const sunDir = new THREE.Vector3(...P.sun).normalize();
+  const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(900, 48, 24), new THREE.ShaderMaterial({
+    uniforms: { top: { value: new THREE.Color(P.top) }, hor: { value: new THREE.Color(P.hor) }, glow: { value: new THREE.Color(P.glow) }, glowK: { value: P.glowK }, sunDir: { value: sunDir } },
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: `uniform vec3 top,hor,glow,sunDir; uniform float glowK; varying vec3 vP;
+      void main(){ float h = clamp(vP.y,0.0,1.0); vec3 c = mix(hor, top, pow(h, 0.5));
+        if (vP.y < 0.0) c = hor;
+        float s = max(dot(normalize(vP), sunDir), 0.0);
+        c = mix(c, glow, glowK * (pow(s, 8.0) * 0.8 + pow(s, 2.0) * 0.25) * (1.0 - smoothstep(0.0, 0.6, abs(vP.y - sunDir.y))));
+        gl_FragColor = vec4(c,1.0);
+#include <colorspace_fragment>
+      }` }));
+  skyMesh.renderOrder = -10;
+  const sunTex = new THREE.Texture(imgs.sun); sunTex.magFilter = THREE.NearestFilter; sunTex.colorSpace = THREE.SRGBColorSpace; sunTex.needsUpdate = true;
+  const sun = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshBasicMaterial({ map: sunTex, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }));
+  sun.renderOrder = -9;
+
+  // ---------- capture 6 cube faces ----------
+  const eye = new THREE.Vector3(cx0 + .5, camH + 4.6, cz0 + 1.5);
+  skyMesh.position.copy(eye); scene.add(skyMesh);
+  sun.position.copy(eye).addScaledVector(sunDir, 700); sun.lookAt(eye); scene.add(sun);
+  const cube = new THREE.CubeCamera(.1, 2000, new THREE.WebGLCubeRenderTarget(16));
+  cube.position.copy(eye); scene.add(cube); cube.coordinateSystem = THREE.WebGLCoordinateSystem; cube.updateCoordinateSystem(); cube.updateMatrixWorld(true);
+  const faces = [];
+  for (let i = 0; i < 6; i++) { const cam = cube.children[i]; renderer.render(scene, cam); faces.push(renderer.domElement.toDataURL('image/png')); }
+  // a reference view used by the build to verify the cubemap orientation
+  const ref = new THREE.PerspectiveCamera(75, 1, .1, 2000); ref.position.copy(eye); ref.rotation.order = 'YXZ'; ref.rotation.set(-.1, .7, 0); ref.updateMatrixWorld(true);
+  renderer.render(scene, ref); const refImg = renderer.domElement.toDataURL('image/png');
+  return { faces, ref: refImg, eye: eye.toArray(), info: { verts: Object.values(mats).length, spot: best } };
+};
+</script>
+</body></html>
