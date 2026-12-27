@@ -18,6 +18,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 TEX = HERE / "textures"
 OUT = ROOT / "docs" / "minecraft-ui-preview.html"
+OUT_NEMESIS = ROOT / "docs" / "nemesis-launcher.html"  # live cherry grove + red Nemesis UI
 OUT_TITLE = ROOT / "docs" / "minecraft-title-screen.html"  # Java title screen + pre-rendered panorama (docs/assets/panorama)
 
 # multiply tints for the grayscale "biome coloured" textures
@@ -56,12 +57,24 @@ def main() -> None:
         if name in TINTS:
             img = tinted(img, TINTS[name])
         textures[name] = png_data(img)
+    # cherry grove biome colours (lighter, yellow-green grass)
+    CH = (1.0, 1.38, 0.68)
+    textures["cherry_grass_top"] = png_data(tinted(Image.open(TEX / "grass_block_top.png"), CH))
+    textures["cherry_tall_grass"] = png_data(tinted(Image.open(TEX / "grass.png"), CH))
+    side = Image.open(TEX / "grass_block_side.png").convert("RGBA")
+    px = side.load()
+    for y in range(side.height):
+        for x in range(side.width):
+            r, g, b, a = px[x, y]
+            if g > r + 12 and g > b:
+                px[x, y] = (min(255, int(r * 1.85)), min(255, int(g * 1.42)), min(255, int(b * 1.1)), a)
+    textures["cherry_grass_side"] = png_data(side)
     # birch leaves: use the oak leaf shape with a lighter birch tint (PP birch leaves are autumn orange)
     textures["birch_leaves"] = png_data(tinted(Image.open(TEX / "oak_leaves.png"), BIRCH))
 
     font = base64.b64encode((HERE / "vendor" / "monocraft-subset.woff2").read_bytes()).decode()
     three = (HERE / "vendor" / "three.min.js").read_text()
-    for tpl_name, out in (("template.html", OUT), ("title_template.html", OUT_TITLE)):
+    for tpl_name, out in (("template.html", OUT), ("title_template.html", OUT_TITLE), ("nemesis_template.html", OUT_NEMESIS)):
         tpl = (HERE / tpl_name).read_text()
         html = (tpl.replace("/*__THREE__*/", three)
                    .replace("__FONT_B64__", font)

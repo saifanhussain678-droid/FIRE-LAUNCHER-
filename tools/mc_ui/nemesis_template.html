@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Block textures: Pixel Perfection Chorus Edition + VoxeLibre cherry textures (CC BY-SA 4.0). Font: Monocraft (OFL 1.1). three.js (MIT). See tools/mc_ui/README.md -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Nemesis Launcher</title>
+<style>
+@font-face{font-family:MC;src:url(data:font/woff2;base64,__FONT_B64__) format("woff2");font-display:block}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font-family:MC,monospace}
+:root{--red:#ff2b2b;--red2:#c40d0d;--red3:#5a0000;--box:rgba(14,4,6,.62)}
+#root{position:fixed;left:0;top:0;transform-origin:0 0;overflow:hidden;background:#000}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 1.6s}
+#gl.on{opacity:1}
+#vig{position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(0,0,0,.25),transparent 18%,transparent 82%,rgba(0,0,0,.3))}
+#ui{position:absolute;left:0;top:0;transform-origin:0 0;perspective:1100px;opacity:0;transition:opacity .9s .4s}
+#ui.on{opacity:1}
+#tilt{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .3s ease-out}
+
+/* boxes */
+.box{position:absolute;background:var(--box);border:2px solid #000;
+  box-shadow:inset 0 0 0 2px var(--red2),inset 0 0 18px rgba(255,30,30,.18),0 0 22px rgba(255,20,20,.18),0 12px 30px rgba(0,0,0,.5);
+  backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.box::before,.box::after{content:"";position:absolute;width:8px;height:8px;background:var(--red)}
+.box::before{left:-2px;top:-2px}.box::after{right:-2px;bottom:-2px}
+
+/* top account bar */
+.acc{left:20px;top:14px;height:52px;display:flex;align-items:center;gap:12px;padding:0 16px 0 6px;cursor:pointer}
+.acc canvas{width:38px;height:38px;image-rendering:pixelated;border:2px solid #000;box-shadow:0 0 0 2px var(--red2)}
+.acc b{font-weight:normal;font-size:16px;display:block;text-shadow:2px 2px 0 #3f0000}
+.acc small{font-size:11px;color:#ff6b6b}.acc small i{display:inline-block;width:7px;height:7px;background:#55ff55;margin-right:5px;box-shadow:0 0 6px #55ff55}
+.acc .sw{margin-left:10px;font-size:12px;color:#fff;background:var(--red2);border:2px solid #000;padding:5px 8px;text-shadow:1px 1px 0 #400}
+.topr{right:20px;top:14px;height:52px;display:flex;align-items:center;gap:8px;padding:0 8px}
+.topr .ib{width:36px;height:36px}
+
+/* left tall box with icon boxes */
+.left{left:20px;top:80px;bottom:20px;width:176px;padding:12px;display:flex;flex-direction:column;gap:8px;transform:rotateY(14deg);transform-origin:left center}
+.left h4{font-weight:normal;font-size:12px;color:#ff6b6b;letter-spacing:2px;text-align:center;text-shadow:2px 2px 0 #300}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1;align-content:start}
+.ib{position:relative;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;
+  background:rgba(0,0,0,.55);border:2px solid #000;box-shadow:inset 0 0 0 2px #3a0b0b,inset 0 -4px 0 rgba(0,0,0,.4);transition:transform .12s,box-shadow .12s}
+.ib canvas{width:36px;height:36px;image-rendering:pixelated;filter:drop-shadow(0 0 6px rgba(255,40,40,.55))}
+.ib span{font-size:10px;color:#ffd0d0;text-shadow:1px 1px 0 #300}
+.ib:hover,.ib.on{box-shadow:inset 0 0 0 2px var(--red),inset 0 0 14px rgba(255,40,40,.35);transform:translateZ(14px)}
+.ib:active{transform:translateY(1px)}
+.topr .ib canvas{width:22px;height:22px}
+
+/* right box: title + photo, then PLAY under the box */
+.right{right:20px;top:80px;width:300px;padding:14px;transform:rotateY(-14deg);transform-origin:right center}
+.ttl{text-align:center;font-size:25px;line-height:1.15;color:var(--red);letter-spacing:2px;
+  text-shadow:3px 3px 0 var(--red3),0 0 14px rgba(255,30,30,.75),0 0 30px rgba(255,0,0,.35);animation:glow 2.4s ease-in-out infinite}
+@keyframes glow{50%{text-shadow:3px 3px 0 var(--red3),0 0 6px rgba(255,30,30,.4),0 0 14px rgba(255,0,0,.2)}}
+.ttl small{display:block;font-size:11px;color:#ff9a9a;letter-spacing:4px;margin-top:4px;text-shadow:2px 2px 0 #300}
+#photo{display:block;width:100%;margin-top:12px;image-rendering:pixelated;border:2px solid #000;box-shadow:0 0 0 2px var(--red2),0 0 18px rgba(255,0,0,.35)}
+.playwrap{right:20px;width:300px;position:absolute;transform:rotateY(-14deg);transform-origin:right center;display:flex;flex-direction:column;gap:8px}
+.play{height:64px;border:2px solid #000;cursor:pointer;font:28px MC,monospace;letter-spacing:6px;color:#fff;text-shadow:3px 3px 0 #5a0000;
+  background:linear-gradient(#ff4141,#c20f0f);box-shadow:inset 0 3px 0 rgba(255,255,255,.35),inset 0 -6px 0 #7a0505,0 0 24px rgba(255,30,30,.55),0 6px 0 rgba(0,0,0,.5);
+  position:relative;overflow:hidden}
+.play::after{content:"";position:absolute;top:0;bottom:0;width:30%;left:-40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.4),transparent);transform:skewX(-20deg);animation:sh 2.8s infinite}
+@keyframes sh{60%,100%{left:130%}}
+.play:hover{border-color:#fff}.play:active{transform:translateY(2px)}
+.ver{height:38px;display:flex;align-items:center;gap:10px;padding:0 10px;cursor:pointer;font-size:14px;background:rgba(0,0,0,.6);border:2px solid #000;box-shadow:inset 0 0 0 2px #3a0b0b}
+.ver:hover{box-shadow:inset 0 0 0 2px var(--red)}
+.ver canvas{width:22px;height:22px;image-rendering:pixelated}.ver em{font-style:normal;margin-left:auto;color:#ff6b6b}
+
+/* flip screens */
+.scr{position:absolute;left:50%;top:80px;bottom:20px;width:520px;margin-left:-235px;display:none;flex-direction:column;padding:14px;gap:8px;backface-visibility:hidden}
+.scr.show{display:flex}.scr.in{animation:fin .45s cubic-bezier(.2,.9,.25,1.12) both}.scr.out{display:flex;animation:fout .22s ease-in both}
+@keyframes fin{from{transform:rotateY(-85deg) translateZ(80px);opacity:0}to{transform:none;opacity:1}}
+@keyframes fout{to{transform:rotateY(85deg) translateZ(80px);opacity:0}}
+.scr .hd{display:flex;align-items:center;gap:10px;font-size:18px;color:var(--red);text-shadow:2px 2px 0 #300}
+.scr .hd canvas{width:26px;height:26px;image-rendering:pixelated}
+.scr .x{margin-left:auto;width:34px;height:34px;border:2px solid #000;background:var(--red2);color:#fff;font:16px MC;cursor:pointer;box-shadow:inset 0 2px 0 rgba(255,255,255,.3)}
+.lst{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px;scrollbar-width:thin}
+.it{display:flex;align-items:center;gap:10px;padding:6px 8px;background:rgba(0,0,0,.4);border:2px solid transparent;cursor:pointer}
+.it:hover,.it.sel{border-color:var(--red)}
+.it canvas{width:30px;height:30px;image-rendering:pixelated}.it .t{flex:1}.it b{font-weight:normal;font-size:14px;display:block}.it small{font-size:11px;color:#c9a0a0}
+.tg{font-size:12px;padding:4px 8px;border:2px solid #000;background:#3a3a3a;color:#bbb}.tg.on{background:var(--red2);color:#fff}
+.btn{height:36px;border:2px solid #000;background:rgba(0,0,0,.6);color:#fff;font:14px MC;cursor:pointer;box-shadow:inset 0 0 0 2px #3a0b0b;flex:1}
+.btn:hover{box-shadow:inset 0 0 0 2px var(--red)}
+.row{display:flex;gap:8px}
+.sld{position:relative;height:36px;border:2px solid #000;background:#120405;display:flex;align-items:center;justify-content:center;font-size:13px;cursor:pointer;box-shadow:inset 0 0 0 2px #3a0b0b}
+.sld i{position:absolute;top:0;bottom:0;width:14px;background:var(--red2);border:2px solid #000;box-shadow:inset 0 2px 0 rgba(255,255,255,.35)}
+.sld span{position:relative;pointer-events:none;text-shadow:2px 2px 0 #300}
+.log{font-size:11px;line-height:1.6;color:#e8caca;white-space:pre-wrap}
+#load{position:absolute;inset:0;z-index:20;background:#0b0203;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity .6s}
+#load b{font-weight:normal;color:var(--red);font-size:22px;letter-spacing:3px;text-shadow:3px 3px 0 #300,0 0 14px rgba(255,0,0,.6)}
+#load .bar{width:300px;height:12px;border:2px solid var(--red);padding:2px}#load .bar i{display:block;height:100%;width:0;background:var(--red);transition:width .2s}
+#load small{color:#c99}
+</style>
+</head>
+<body>
+<div id="root">
+  <canvas id="gl"></canvas><div id="vig"></div>
+  <div id="ui"><div id="tilt">
+    <div class="box acc" data-go="accounts"><canvas id="head" width="8" height="8"></canvas>
+      <div><b>Cloud_OP</b><small><i></i>Online · Microsoft</small></div><span class="sw">SWITCH</span></div>
+    <div class="box topr"><div class="ib" data-go="music" title="Music"><canvas data-icon="note"></canvas></div><div class="ib" data-go="settings" title="Settings"><canvas data-icon="gear"></canvas></div></div>
+
+    <nav class="box left" id="left">
+      <h4>MENU</h4>
+      <div class="grid">
+        <div class="ib" data-go="settings"><canvas data-icon="gear"></canvas><span>Settings</span></div>
+        <div class="ib" data-go="versions"><canvas data-icon="block"></canvas><span>Versions</span></div>
+        <div class="ib" data-go="mods"><canvas data-icon="puzzle"></canvas><span>Mods</span></div>
+        <div class="ib" data-go="skins"><canvas data-icon="shirt"></canvas><span>Skins</span></div>
+        <div class="ib" data-go="servers"><canvas data-icon="globe"></canvas><span>Servers</span></div>
+        <div class="ib" data-go="music"><canvas data-icon="note"></canvas><span>Music</span></div>
+        <div class="ib" data-go="shaders"><canvas data-icon="sun"></canvas><span>Shaders</span></div>
+        <div class="ib" data-go="shots"><canvas data-icon="picture"></canvas><span>Photos</span></div>
+        <div class="ib" data-go="console"><canvas data-icon="terminal"></canvas><span>Console</span></div>
+        <div class="ib" data-go="files"><canvas data-icon="folder"></canvas><span>Files</span></div>
+      </div>
+    </nav>
+
+    <aside class="box right" id="right">
+      <div class="ttl">NEMESIS<br>LAUNCHER<small>BLOCK · BY · BLOCK</small></div>
+      <canvas id="photo" width="68" height="42"></canvas>
+    </aside>
+    <div class="playwrap" id="playwrap">
+      <div class="ver" data-go="versions"><canvas data-tex="cherry_grass_side"></canvas>Fabric 1.21.4<em>▾</em></div>
+      <button class="play" id="play">PLAY</button>
+    </div>
+  </div></div>
+  <div id="load"><b>NEMESIS LAUNCHER</b><div class="bar"><i id="lb"></i></div><small id="lt">Growing cherry trees...</small></div>
+</div>
+
+<script>/*__THREE__*/</script>
+<script>
+const TEX = /*__TEX__*/{};
+(async () => {
+'use strict';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const root = $('#root'), ui = $('#ui'), glc = $('#gl'), tilt = $('#tilt');
+const lb = $('#lb'), lt = $('#lt');
+const step = (p, t) => { lb.style.width = p + '%'; lt.textContent = t; return new Promise(r => setTimeout(r, 20)); };
+
+const imgs = {};
+await Promise.all(Object.entries(TEX).map(([k, src]) => new Promise(res => { const im = new Image(); im.onload = () => { imgs[k] = im; res(); }; im.src = src; })));
+
+/* ---------- red pixel icons ---------- */
+const ICONS = {
+  gear: ['....xxxx....', '..x.xxxx.x..', '.xxxxxxxxxx.', '..xxxxxxxx..', 'xxxxx..xxxxx', 'xxxx....xxxx', 'xxxx....xxxx', 'xxxxx..xxxxx', '..xxxxxxxx..', '.xxxxxxxxxx.', '..x.xxxx.x..', '....xxxx....'],
+  block: ['.....xx.....', '...xxxxxx...', '.xxxxxxxxxx.', 'x.xxxxxxxx.x', 'xx..xxxx..xx', 'xxxx.xx.xxxx', 'xxxxx..xxxxx', 'xxxxxx.xxxxx', 'xxxxxx.xxxxx', '.xxxxx.xxxx.', '...xxx.xx...', '.....x.x....'],
+  puzzle: ['...xx.......', '..xxxx......', 'xxxxxxxxx...', 'xxxxxxxxx...', 'xxxxxxxxxxx.', 'xxxxxxxxxxxx', 'xxxxxxxxxxxx', 'xxxxxxxxxxx.', 'xxxxxxxxx...', 'xxx..xxxx...', 'xx....xxx...', 'xxx..xxxx...'],
+  shirt: ['..xxx..xxx..', '.xxxxxxxxxx.', 'xxxxxxxxxxxx', 'xxxxxxxxxxxx', 'xx.xxxxxx.xx', '...xxxxxx...', '...xxxxxx...', '...xxxxxx...', '...xxxxxx...', '...xxxxxx...', '...xxxxxx...', '............'],
+  globe: ['....xxxx....', '..xx.xx.xx..', '.x..x..x..x.', '.xxxxxxxxxx.', 'x..x....x..x', 'x..x....x..x', 'xxxxxxxxxxxx', 'x..x....x..x', '.xxxxxxxxxx.', '.x..x..x..x.', '..xx.xx.xx..', '....xxxx....'],
+  note: ['.....xxxxxxx', '.....xxxxxxx', '.....x.....x', '.....x.....x', '.....x.....x', '.....x.....x', '.....x.....x', '..xxxx..xxxx', '.xxxxx.xxxxx', '.xxxxx.xxxxx', '..xxx...xxx.', '............'],
+  sun: ['.....xx.....', '.x...xx...x.', '..x......x..', '....xxxx....', '...xxxxxx...', 'xx.xxxxxx.xx', 'xx.xxxxxx.xx', '...xxxxxx...', '....xxxx....', '..x......x..', '.x...xx...x.', '.....xx.....'],
+  picture: ['............', 'xxxxxxxxxxxx', 'x..........x', 'x.xx.......x', 'x.xx.......x', 'x.......x..x', 'x......xxx.x', 'x..x..xxxxxx', 'x.xxxxxxxxxx', 'xxxxxxxxxxxx', 'xxxxxxxxxxxx', '............'],
+  terminal: ['xxxxxxxxxxxx', 'xxxxxxxxxxxx', 'x..........x', 'x.x........x', 'x..x.......x', 'x...x......x', 'x..x.......x', 'x.x...xxx..x', 'x..........x', 'xxxxxxxxxxxx', '............', '............'],
+  folder: ['............', 'xxxxx.......', 'xxxxxx......', 'xxxxxxxxxxxx', 'xxxxxxxxxxxx', 'xxxxxxxxxxxx', 'xxxxxxxxxxxx', 'xxxxxxxxxxxx', 'xxxxxxxxxxxx', 'xxxxxxxxxxxx', '............', '............'],
+  user: ['....xxxx....', '...xxxxxx...', '...xxxxxx...', '...xxxxxx...', '....xxxx....', '............', '..xxxxxxxx..', '.xxxxxxxxxx.', 'xxxxxxxxxxxx', 'xxxxxxxxxxxx', 'xxxxxxxxxxxx', '............'],
+};
+function drawIcon(cv, name) {
+  const M = ICONS[name], n = 14; cv.width = cv.height = n; const g = cv.getContext('2d');
+  const on = (x, y) => y >= 0 && y < 12 && x >= 0 && x < 12 && M[y][x] === 'x';
+  for (let y = -1; y < 13; y++) for (let x = -1; x < 13; x++) {
+    if (on(x, y)) { g.fillStyle = !on(x, y - 1) || !on(x - 1, y) ? '#ff7a7a' : (!on(x, y + 1) || !on(x + 1, y)) ? '#b30c0c' : '#ff2b2b'; g.fillRect(x + 1, y + 1, 1, 1); }
+    else if (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1)) { g.fillStyle = '#1a0000'; g.fillRect(x + 1, y + 1, 1, 1); }
+  }
+}
+const paint = (scope = document) => {
+  scope.querySelectorAll('canvas[data-icon]').forEach(c => drawIcon(c, c.dataset.icon));
+  scope.querySelectorAll('canvas[data-tex]').forEach(c => { c.width = c.height = 16; c.getContext('2d').drawImage(imgs[c.dataset.tex], 0, 0, 16, 16, 0, 0, 16, 16); });
+};
+paint();
+(() => { const g = $('#head').getContext('2d'); const P = ['HHHHHHHH', 'HHHHHHHH', 'HSSSSSSH', 'SSSSSSSS', 'SWRSSRWS', 'SSSNNSSS', 'SSMMMMSS', 'SSSSSSSS'];
+  const C = { H: '#1b1010', S: '#b98a68', W: '#fff', R: '#d01818', N: '#8a5a3f', M: '#5e3424' }; P.forEach((r, y) => [...r].forEach((ch, x) => { g.fillStyle = C[ch]; g.fillRect(x, y, 1, 1); })); })();
+// Nemesis emblem "photo" (pixel art, no character skin)
+(() => {
+  const c = $('#photo'), g = c.getContext('2d'), W = c.width, H = c.height; g.imageSmoothingEnabled = false;
+  const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#2a0306'); gr.addColorStop(1, '#070102'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  let s = 3; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 60; i++) { g.fillStyle = ['#ffb7d5', '#f48fb8', '#ff2b2b'][i % 3]; g.globalAlpha = .25 + r() * .4; g.fillRect(r() * W | 0, r() * H | 0, 1, 1); } g.globalAlpha = 1;
+  // shield
+  const sx = 22, sy = 4, sw = 24, sh = 32;
+  for (let y = 0; y < sh; y++) { const inset = y > 20 ? Math.round((y - 20) * 1.05) : 0; for (let x = inset; x < sw - inset; x++) {
+    const edge = x === inset || x === sw - inset - 1 || y === 0 || y === sh - 1 || (y > 20 && (x === inset + 1 || x === sw - inset - 2));
+    g.fillStyle = edge ? '#000' : (x < sw / 2 ? '#3d0a0e' : '#2b0609'); g.fillRect(sx + x, sy + y, 1, 1); } }
+  for (let y = 1; y < sh - 1; y++) { const inset = y > 20 ? Math.round((y - 20) * 1.05) + 1 : 1; g.fillStyle = '#ff2b2b'; g.fillRect(sx + inset, sy + y, 1, 1); g.fillRect(sx + sw - inset - 1, sy + y, 1, 1); }
+  // N glyph
+  const N = ['xx....xx', 'xxx...xx', 'xxxx..xx', 'xx.xx.xx', 'xx..xxxx', 'xx...xxx', 'xx....xx', 'xx....xx'];
+  const ox = sx + 4, oy = sy + 7, k = 2;
+  N.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== 'x') return; g.fillStyle = '#000'; g.fillRect(ox + x * k + 1, oy + y * k + 1, k, k); }));
+  N.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== 'x') return; g.fillStyle = y < 2 ? '#ff7a7a' : y > 5 ? '#b30c0c' : '#ff2b2b'; g.fillRect(ox + x * k, oy + y * k, k, k); }));
+  // crossed swords
+  for (let i = 0; i < 14; i++) { g.fillStyle = '#cfcfcf'; g.fillRect(6 + i, 30 - i, 1, 1); g.fillRect(61 - i, 30 - i, 1, 1); }
+  g.fillStyle = '#8a5a2b'; g.fillRect(5, 31, 2, 2); g.fillRect(61, 31, 2, 2); g.fillStyle = '#ff2b2b'; g.fillRect(7, 28, 3, 1); g.fillRect(58, 28, 3, 1);
+})();
+
+/* ---------- landscape layout ---------- */
+let VW = 0, VH = 0, renderer = null, camera = null, uiH = 540;
+function layout() {
+  const iw = innerWidth, ih = innerHeight, portrait = ih > iw;
+  VW = portrait ? ih : iw; VH = portrait ? iw : ih;
+  root.style.width = VW + 'px'; root.style.height = VH + 'px';
+  root.style.transform = portrait ? `translateX(${iw}px) rotate(90deg)` : 'none';
+  let s = VH / 540; if (VW / s < 980) s = VW / 980;
+  ui.style.width = (VW / s) + 'px'; ui.style.height = (uiH = VH / s) + 'px'; ui.style.transform = `scale(${s})`;
+  const rb = $('#right'); $('#playwrap').style.top = (80 + rb.offsetHeight + 12) + 'px';
+  if (renderer) { renderer.setSize(VW, VH, false); camera.aspect = VW / VH; camera.updateProjectionMatrix(); }
+}
+addEventListener('resize', layout); addEventListener('orientationchange', () => setTimeout(layout, 250));
+await document.fonts.load('20px MC'); layout();
+
+/* ================= cherry grove world ================= */
+await step(8, 'Shaping hills...');
+const SX = 192, SZ = 192, SY = 96, SEA = 26, SEED = 77031;
+const A = 0, GRS = 1, DIRT = 2, STONE = 3, SNOW = 4, WATER = 5, CLOG = 6, CLEAF = 7, TALL = 15, TULIP = 16, ALLIUM = 17, PETAL = 22, SAND = 9;
+const vox = new Uint8Array(SX * SY * SZ);
+const I = (x, y, z) => x + z * SX + y * SX * SZ;
+const get = (x, y, z) => (x < 0 || z < 0 || x >= SX || z >= SZ || y < 0 || y >= SY) ? A : vox[I(x, y, z)];
+const set = (x, y, z, b) => { if (x >= 0 && z >= 0 && x < SX && z < SZ && y >= 0 && y < SY) vox[I(x, y, z)] = b; };
+const isFlat = b => b === TALL || b === TULIP || b === ALLIUM || b === PETAL;
+const isOpaque = b => b !== A && b !== WATER && b !== CLEAF && !isFlat(b);
+function h2(x, y, s = 0) { let n = (x * 374761393 + y * 668265263 + (SEED + s) * 1442695041) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); n ^= n >>> 16; return (n >>> 0) / 4294967295; }
+function vn(x, y, s) { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = h2(xi, yi, s), b = h2(xi + 1, yi, s), c = h2(xi, yi + 1, s), d = h2(xi + 1, yi + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }
+function fbm(x, y, o, s = 0) { let t = 0, a = .5, f = 1, n = 0; for (let i = 0; i < o; i++) { t += vn(x * f, y * f, s + i * 17) * a; n += a; a *= .5; f *= 2.03; } return t / n; }
+const cx0 = SX / 2, cz0 = SZ / 2;
+const Hm = new Int16Array(SX * SZ);
+for (let z = 0; z < SZ; z++) for (let x = 0; x < SX; x++) {
+  const d = Math.hypot(x - cx0, z - cz0);
+  let h = SEA + 4 + fbm(x / 46, z / 46, 5, 1) * 16;                       // rolling cherry grove hills
+  const ring = Math.max(0, (d - 58) / 30);                                 // snowy peaks around the grove
+  h += ring * ring * 26 * (.55 + fbm(x / 24, z / 24, 4, 2) * .9);
+  h += Math.max(0, 1 - d / 16) * 5;                                        // small hill for the camera
+  Hm[x + z * SX] = Math.max(4, Math.min(SY - 6, Math.floor(h)));
+}
+for (let z = 0; z < SZ; z++) for (let x = 0; x < SX; x++) {
+  const h = Hm[x + z * SX], snowy = h > SEA + 40 + h2(x, z, 4) * 3, rocky = h > SEA + 30 && fbm(x / 7, z / 7, 2, 5) > .5;
+  for (let y = 0; y <= h; y++) vox[I(x, y, z)] = y === h ? (snowy ? SNOW : rocky ? STONE : (h <= SEA ? SAND : GRS)) : y >= h - 3 && !rocky && !snowy ? DIRT : STONE;
+  for (let y = h + 1; y <= SEA; y++) vox[I(x, y, z)] = WATER;
+}
+await step(30, 'Growing cherry trees...');
+const occ = new Uint8Array(SX * SZ);
+function leaf(x, y, z) { if (get(x, y, z) === A) set(x, y, z, CLEAF); }
+function canopy(cx, cy, cz, rx, ry) {
+  for (let dy = -ry; dy <= ry + 1; dy++) for (let dx = -Math.ceil(rx); dx <= Math.ceil(rx); dx++) for (let dz = -Math.ceil(rx); dz <= Math.ceil(rx); dz++) {
+    const d = (dx * dx + dz * dz) / (rx * rx) + (dy * dy) / ((ry + .6) * (ry + .6));
+    if (d <= 1 - h2(cx + dx, cz + dz, cy + dy) * .22) leaf(cx + dx, cy + dy, cz + dz);
+  }
+  // hanging leaves under the rim (typical cherry look)
+  for (let dx = -Math.ceil(rx); dx <= Math.ceil(rx); dx++) for (let dz = -Math.ceil(rx); dz <= Math.ceil(rx); dz++) {
+    const r = Math.hypot(dx, dz); if (r < rx - 1.6 || r > rx + .3) continue;
+    let y = cy - ry; while (y < cy + 2 && get(cx + dx, y, cz + dz) !== CLEAF) y++;
+    if (get(cx + dx, y, cz + dz) !== CLEAF) continue;
+    const n = h2(cx + dx, cz + dz, 77) < .55 ? (h2(cx + dx, cz + dz, 78) < .4 ? 2 : 1) : 0;
+    for (let k = 1; k <= n; k++) leaf(cx + dx, y - k, cz + dz);
+  }
+}
+function cherryTree(x, h, z) {
+  const th = 3 + (h2(x, z, 40) * 3 | 0);
+  for (let k = 1; k <= th; k++) set(x, h + k, z, CLOG);
+  const nb = 1 + (h2(x, z, 41) < .65 ? 1 : 0) + (h2(x, z, 42) < .25 ? 1 : 0);
+  const base = h2(x, z, 43) * Math.PI * 2;
+  for (let b = 0; b < nb; b++) {
+    const ang = base + b * Math.PI * 2 / nb + (h2(x + b, z, 44) - .5) * .8, ca = Math.cos(ang), sa = Math.sin(ang);
+    const len = (nb === 1 ? 1 : 3) + (h2(x, z + b, 45) * 3 | 0);
+    let py = h + th, lx = x, lz = z;
+    for (let s = 1; s <= len; s++) {
+      const px = Math.round(x + ca * s), pz = Math.round(z + sa * s);
+      if (s % 2 === 0) { py++; set(lx, py, lz, CLOG); }
+      set(px, py, pz, CLOG); lx = px; lz = pz;
+    }
+    const up = 1 + (h2(x, z, 46 + b) * 2 | 0); for (let k = 1; k <= up; k++) set(lx, py + k, lz, CLOG);
+    canopy(lx, py + up + 1, lz, 3.2 + h2(lx, lz, 47) * 1.2, 2);
+  }
+}
+const trees = [];
+for (let z = 6; z < SZ - 6; z++) for (let x = 6; x < SZ - 6; x++) {
+  const h = Hm[x + z * SX]; if (vox[I(x, h, z)] !== GRS) continue;
+  const d = Math.hypot(x - cx0, z - cz0); if (d < 19 || d > 82) continue;
+  if (occ[x + z * SX]) continue;
+  const dens = fbm(x / 30 + 3, z / 30 + 3, 3, 9);
+  if (h2(x, z, 50) < .05 + Math.max(0, dens - .45) * .15) {
+    trees.push([x, h, z]);
+    for (let dz = -10; dz <= 10; dz++) for (let dx = -10; dx <= 10; dx++) { const xx = x + dx, zz = z + dz; if (xx >= 0 && zz >= 0 && xx < SX && zz < SZ && dx * dx + dz * dz <= 90) occ[xx + zz * SX] = 1; }
+  }
+}
+trees.forEach(t => cherryTree(...t));
+// ground cover: pink petals carpet, grass, a few flowers
+for (let z = 1; z < SZ - 1; z++) for (let x = 1; x < SX - 1; x++) {
+  const h = Hm[x + z * SX]; if (vox[I(x, h, z)] !== GRS || get(x, h + 1, z) !== A) continue;
+  const r = h2(x, z, 60), pet = fbm(x / 9, z / 9, 2, 61);
+  if (r < .1 + Math.max(0, pet - .4) * 1.4) set(x, h + 1, z, PETAL);
+  else if (r < .32) set(x, h + 1, z, h2(x, z, 62) < .04 ? TULIP : h2(x, z, 62) < .07 ? ALLIUM : TALL);
+}
+
+/* ---------- textures ---------- */
+await step(52, 'Painting blocks...');
+// petals ground texture (procedural, matches the cherry palette)
+(() => { const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d');
+  const pal = ['#f9c7dc', '#f3a5c6', '#e88bb3', '#fbd9e8']; const pts = [[3, 3], [10, 2], [6, 8], [12, 9], [2, 12], [9, 13], [13, 5]];
+  pts.forEach(([x, y], i) => { g.fillStyle = pal[i % 4]; g.fillRect(x, y, 2, 2); g.fillStyle = pal[(i + 1) % 4]; g.fillRect(x + 1, y + 1, 1, 1); g.fillRect(x - 1, y + 1, 1, 1); g.fillStyle = '#6f9c3a'; g.fillRect(x, y + 2, 1, 1); });
+  imgs.petals = c; })();
+renderer = new THREE.WebGLRenderer({ canvas: glc, antialias: true, powerPreference: 'high-performance' });
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const MAXPR = Math.min(window.devicePixelRatio || 1, 3); renderer.setPixelRatio(MAXPR);
+const scene = new THREE.Scene();
+const SKY_TOP = new THREE.Color(0x6d9eff), SKY_HOR = new THREE.Color(0xc4dbff);
+scene.fog = new THREE.Fog(SKY_HOR, 60, 118);
+camera = new THREE.PerspectiveCamera(72, 1, .1, 1500); camera.rotation.order = 'YXZ';
+layout();
+const aniso = renderer.capabilities.getMaxAnisotropy();
+const timeU = { value: 0 }, windU = { value: 0 };
+function mkTex(img) { const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestMipmapLinearFilter; t.anisotropy = aniso; t.needsUpdate = true; return t; }
+function wavy(m, amp) {
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uTime = windU;
+    sh.vertexShader = 'uniform float uTime;\nattribute float aSway;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vec4 wp = modelMatrix * vec4(transformed, 1.0);
+      float gust = 0.65 + 0.35 * sin(uTime * 0.35 + wp.x * 0.02);
+      transformed.x += sin(uTime * 1.7 + wp.x * 0.45 + wp.z * 0.30 + wp.y * 0.2) * ${amp.toFixed(3)} * aSway * gust;
+      transformed.z += cos(uTime * 1.3 + wp.z * 0.40 + wp.x * 0.25) * ${(amp * .85).toFixed(3)} * aSway * gust;
+      transformed.y += sin(uTime * 2.1 + wp.x * 0.30 + wp.z * 0.50) * ${(amp * .35).toFixed(3)} * aSway;`);
+  };
+  return m;
+}
+const mats = {};
+function mat(name, kind) {
+  const k = name + kind; if (mats[k]) return mats[k];
+  const opt = { map: mkTex(imgs[name]), vertexColors: true };
+  if (kind !== 'solid') Object.assign(opt, { alphaTest: .5, side: THREE.DoubleSide });
+  const m = new THREE.MeshBasicMaterial(opt);
+  if (kind === 'leaf') wavy(m, .085); else if (kind === 'plant') wavy(m, .12);
+  return (mats[k] = m);
+}
+function faceTex(b, f) {
+  switch (b) {
+    case GRS: return f === 2 ? 'cherry_grass_top' : f === 3 ? 'dirt' : 'cherry_grass_side';
+    case CLOG: return f === 2 || f === 3 ? 'cherry_log_top' : 'cherry_log';
+    case DIRT: return 'dirt'; case STONE: return 'stone'; case SNOW: return 'snow'; case SAND: return 'sand'; case CLEAF: return 'cherry_leaves';
+  }
+}
+const FACES = [
+  { n: [1, 0, 0], c: [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]], s: .6 }, { n: [-1, 0, 0], c: [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]], s: .6 },
+  { n: [0, 1, 0], c: [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]], s: 1 }, { n: [0, -1, 0], c: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], s: .5 },
+  { n: [0, 0, 1], c: [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], s: .8 }, { n: [0, 0, -1], c: [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]], s: .8 },
+];
+const UVS = [[0, 0], [1, 0], [1, 1], [0, 1]], AOV = [.45, .64, .83, 1];
+const topY = new Int16Array(SX * SZ).fill(-1);
+for (let z = 0; z < SZ; z++) for (let x = 0; x < SX; x++) for (let y = SY - 1; y >= 0; y--) { const b = vox[I(x, y, z)]; if (b !== A && !isFlat(b) && b !== WATER) { topY[x + z * SX] = y; break; } }
+const sky = (x, y, z) => (x < 0 || z < 0 || x >= SX || z >= SZ) ? 1 : (y > topY[x + z * SX] ? 1 : .66);
+const buckets = new Map();
+const bucket = m => buckets.get(m) || (buckets.set(m, { p: [], u: [], c: [], s: [], i: [] }), buckets.get(m));
+function quad(bk, pts, cols, sway, uvs = UVS, flip = false) { const o = bk.p.length / 3;
+  for (let k = 0; k < 4; k++) { bk.p.push(...pts[k]); bk.u.push(...uvs[k]); bk.c.push(cols[k], cols[k], cols[k]); bk.s.push(sway[k]); }
+  if (flip) bk.i.push(o + 1, o + 2, o + 3, o + 1, o + 3, o); else bk.i.push(o, o + 1, o + 2, o, o + 2, o + 3); }
+const oc = (x, y, z) => isOpaque(get(x, y, z)) ? 1 : 0;
+const ONE = [1, 1, 1, 1], ZERO = [0, 0, 0, 0], TOP = [0, 0, 1, 1];
+for (let y = 0; y < SY; y++) for (let z = 0; z < SZ; z++) for (let x = 0; x < SX; x++) {
+  const b = vox[I(x, y, z)]; if (b === A) continue;
+  if (b === WATER) { if (get(x, y + 1, z) !== WATER) { const t = y + .875; quad(bucket('water'), [[x, t, z + 1], [x + 1, t, z + 1], [x + 1, t, z], [x, t, z]], ONE, ZERO); } continue; }
+  if (b === PETAL) { const t = y + .03, s = sky(x, y, z), r = (h2(x, z, 63) * 4) | 0; const uv = [0, 1, 2, 3].map(k => UVS[(k + r) % 4]);
+    quad(bucket(mat('petals', 'flat')), [[x, t, z + 1], [x + 1, t, z + 1], [x + 1, t, z], [x, t, z]], [s, s, s, s], ZERO, uv); continue; }
+  if (isFlat(b)) {
+    const name = b === TULIP ? 'pink_tulip' : b === ALLIUM ? 'allium' : 'cherry_tall_grass';
+    const bk = bucket(mat(name, 'plant')), j = (h2(x, z, 21) - .5) * .3, e = .15, s = .95 * sky(x, y, z), C = [s, s, s, s];
+    quad(bk, [[x + e + j, y, z + e], [x + 1 - e + j, y, z + 1 - e], [x + 1 - e + j, y + 1, z + 1 - e], [x + e + j, y + 1, z + e]], C, TOP);
+    quad(bk, [[x + e + j, y, z + 1 - e], [x + 1 - e + j, y, z + e], [x + 1 - e + j, y + 1, z + e], [x + e + j, y + 1, z + 1 - e]], C, TOP);
+    continue;
+  }
+  const leafy = b === CLEAF;
+  for (let f = 0; f < 6; f++) {
+    const F = FACES[f], nx = x + F.n[0], ny = y + F.n[1], nz = z + F.n[2], nb = get(nx, ny, nz);
+    if (isOpaque(nb) || (leafy && nb === CLEAF)) continue;
+    if (nx < 0 || nz < 0 || nx >= SX || nz >= SZ) continue;
+    const m = mat(faceTex(b, f), leafy ? 'leaf' : 'solid');
+    const cols = [], pts = [], t = [0, 1, 2].filter(a => F.n[a] === 0), sl = sky(nx, ny, nz);
+    for (let k = 0; k < 4; k++) {
+      const c = F.c[k]; pts.push([x + c[0], y + c[1], z + c[2]]);
+      const d0 = c[t[0]] * 2 - 1, d1 = c[t[1]] * 2 - 1, o0 = [nx, ny, nz], o1 = [nx, ny, nz], o2 = [nx, ny, nz];
+      o0[t[0]] += d0; o1[t[1]] += d1; o2[t[0]] += d0; o2[t[1]] += d1;
+      const s1 = oc(...o0), s2 = oc(...o1), cc = oc(...o2), ao = s1 && s2 ? 0 : 3 - (s1 + s2 + cc);
+      cols.push(F.s * AOV[ao] * sl);
+    }
+    quad(bucket(m), pts, cols, leafy ? ONE : ZERO, UVS, cols[0] + cols[2] < cols[1] + cols[3]);
+  }
+}
+await step(78, 'Uploading to GPU...');
+const wcv = document.createElement('canvas'); wcv.width = wcv.height = 16; const wg = wcv.getContext('2d');
+const waterTex = new THREE.CanvasTexture(wcv); waterTex.colorSpace = THREE.SRGBColorSpace; waterTex.magFilter = THREE.NearestFilter;
+const waterMat = new THREE.MeshBasicMaterial({ map: waterTex, vertexColors: true, transparent: true, opacity: .8, depthWrite: false });
+for (const [m, bk] of buckets) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(bk.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(bk.u, 2));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(bk.c, 3)); g.setAttribute('aSway', new THREE.Float32BufferAttribute(bk.s, 1)); g.setIndex(bk.i);
+  const mesh = new THREE.Mesh(g, m === 'water' ? waterMat : m); if (m === 'water') mesh.renderOrder = 2; scene.add(mesh);
+}
+buckets.clear();
+// clouds
+const CL = 12, CN = 40, CY = 84;
+const cmask = []; for (let z = 0; z < CN; z++) for (let x = 0; x < CN; x++) cmask[x + z * CN] = fbm(x / 5.5, z / 5.5, 3, 30) > .58;
+const cm = (x, z) => cmask[((x % CN) + CN) % CN + (((z % CN) + CN) % CN) * CN];
+let clouds;
+{ const p = [], c = [], idx = []; const push = (pts, s) => { const o = p.length / 3; pts.forEach(q => { p.push(...q); c.push(s, s, s); }); idx.push(o, o + 1, o + 2, o, o + 2, o + 3); };
+  for (let z = -CN / 2; z < CN / 2; z++) for (let x = -CN; x < CN; x++) { if (!cm(x, z)) continue; const X = x * CL, Z = z * CL, Y = CY, T = 4;
+    push([[X, Y + T, Z + CL], [X + CL, Y + T, Z + CL], [X + CL, Y + T, Z], [X, Y + T, Z]], 1); push([[X, Y, Z], [X + CL, Y, Z], [X + CL, Y, Z + CL], [X, Y, Z + CL]], .74);
+    if (!cm(x + 1, z)) push([[X + CL, Y, Z + CL], [X + CL, Y, Z], [X + CL, Y + T, Z], [X + CL, Y + T, Z + CL]], .86);
+    if (!cm(x - 1, z)) push([[X, Y, Z], [X, Y, Z + CL], [X, Y + T, Z + CL], [X, Y + T, Z]], .86);
+    if (!cm(x, z + 1)) push([[X, Y, Z + CL], [X + CL, Y, Z + CL], [X + CL, Y + T, Z + CL], [X, Y + T, Z + CL]], .92);
+    if (!cm(x, z - 1)) push([[X + CL, Y, Z], [X, Y, Z], [X, Y + T, Z], [X + CL, Y + T, Z]], .92); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(idx);
+  clouds = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .82, depthWrite: false })); clouds.renderOrder = 3; scene.add(clouds); }
+// sky
+const skyM = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), new THREE.ShaderMaterial({
+  uniforms: { top: { value: SKY_TOP }, hor: { value: SKY_HOR } }, side: THREE.BackSide, depthWrite: false, fog: false,
+  vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: 'uniform vec3 top, hor; varying vec3 vP; void main(){ float h = clamp(vP.y,0.0,1.0); gl_FragColor = vec4(mix(hor, top, pow(h,0.5)),1.0);\n#include <colorspace_fragment>\n}' }));
+skyM.renderOrder = -10; scene.add(skyM);
+const sunTex = new THREE.Texture(imgs.sun); sunTex.magFilter = THREE.NearestFilter; sunTex.colorSpace = THREE.SRGBColorSpace; sunTex.needsUpdate = true;
+const sun = new THREE.Mesh(new THREE.PlaneGeometry(110, 110), new THREE.MeshBasicMaterial({ map: sunTex, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); sun.renderOrder = -9; scene.add(sun);
+
+// camera spot
+let ch = 0; for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) ch = Math.max(ch, topY[(cx0 + dx) + (cz0 + dz) * SX]);
+const eye = new THREE.Vector3(cx0 + .5, ch + 4.4, cz0 + .5); camera.position.copy(eye); skyM.position.copy(eye);
+
+/* ---------- falling cherry petals (particles) ---------- */
+const NP = 700, pPos = new Float32Array(NP * 3), pRnd = new Float32Array(NP);
+for (let i = 0; i < NP; i++) { pPos[i * 3] = (h2(i, 1, 90) - .5) * 64; pPos[i * 3 + 1] = h2(i, 2, 90) * 22; pPos[i * 3 + 2] = (h2(i, 3, 90) - .5) * 64; pRnd[i] = h2(i, 4, 90); }
+const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pPos, 3)); pg.setAttribute('aR', new THREE.BufferAttribute(pRnd, 1));
+const prU = { value: renderer.getPixelRatio() };
+const petals = new THREE.Points(pg, new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, uniforms: { uTime: timeU, uPR: prU, uEye: { value: eye } },
+  vertexShader: `uniform float uTime; uniform float uPR; uniform vec3 uEye; attribute float aR; varying float vR; varying float vRot; varying float vFade;
+    void main(){
+      vec3 p = position; float t = uTime * (0.55 + aR * 0.6);
+      p.y = mod(p.y - t * 1.1, 22.0) - 7.0;
+      p.x += sin(uTime * 0.9 + aR * 40.0) * 1.4 + uTime * 0.9; p.z += cos(uTime * 0.7 + aR * 30.0) * 1.1 + uTime * 0.35;
+      p.x = mod(p.x + 32.0, 64.0) - 32.0; p.z = mod(p.z + 32.0, 64.0) - 32.0;
+      vec4 mv = modelViewMatrix * vec4(p + uEye, 1.0);
+      float d = -mv.z; vFade = smoothstep(1.2, 3.0, d) * (1.0 - smoothstep(26.0, 34.0, d));
+      gl_PointSize = (0.22 + aR * 0.14) * 340.0 * uPR / max(d, 0.5);
+      vR = aR; vRot = uTime * (1.0 + aR * 2.5) + aR * 20.0;
+      gl_Position = projectionMatrix * mv; }`,
+  fragmentShader: `varying float vR; varying float vRot; varying float vFade;
+    void main(){
+      vec2 c = gl_PointCoord - 0.5; float s = sin(vRot), co = cos(vRot); c = mat2(co, -s, s, co) * c;
+      c.x *= 1.0 + 0.8 * abs(sin(vRot * 0.7));          // fluttering
+      vec2 q = floor((c + 0.5) * 4.0);                   // 4x4 pixel petal like the game particles
+      float m = 1.0 - step(0.5, length((q - 1.5) / vec2(1.6, 1.1)) - 0.55);
+      if (m < 0.5 || vFade < 0.01) discard;
+      vec3 col = mix(vec3(1.0, 0.72, 0.84), vec3(0.95, 0.55, 0.72), vR);
+      col *= (q.y > 1.5 ? 1.0 : 0.88);
+      gl_FragColor = vec4(col, vFade);
+#include <colorspace_fragment>
+    }` }));
+petals.frustumCulled = false; petals.renderOrder = 5; scene.add(petals);
+
+await step(100, 'Ready');
+$('#load').style.opacity = 0; setTimeout(() => $('#load').remove(), 700);
+glc.classList.add('on'); ui.classList.add('on');
+
+// tilt parallax
+let tx = 0, ty = 0;
+addEventListener('pointermove', e => { const r = root.getBoundingClientRect(), portrait = innerHeight > innerWidth;
+  const nx = portrait ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width, ny = portrait ? 1 - (e.clientX - r.left) / r.width : (e.clientY - r.top) / r.height;
+  tx = (nx - .5) * 2; ty = (ny - .5) * 2; });
+
+let leafAnim = true;
+const t0 = performance.now(); let wf = 0, wt = 0, last = t0, fr = 0, ft = t0;
+const sunDir = new THREE.Vector3(.5, .55, -.65).normalize();
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now; const t = (now - t0) / 1000;
+  timeU.value = t; if (leafAnim) windU.value = t;
+  camera.rotation.y = -t * (Math.PI * 2 / 240);
+  camera.rotation.x = -.05 + Math.sin(t * .07) * .035;
+  camera.position.y = eye.y + Math.sin(t * .25) * .15;
+  clouds.position.set(cx0 + (t * 1.0) % (CN * CL) - CN * CL * .5, 0, cz0);
+  sun.position.copy(eye).addScaledVector(sunDir, 700); sun.lookAt(eye);
+  wt += dt; if (wt > .11) { wt = 0; wf = (wf + 1) % 16; wg.clearRect(0, 0, 16, 16); wg.drawImage(imgs.water_still, 0, wf * 16, 16, 16, 0, 0, 16, 16); waterTex.needsUpdate = true; }
+  tilt.style.transform = `rotateY(${tx * 3}deg) rotateX(${-ty * 2.4}deg)`;
+  renderer.render(scene, camera);
+  fr++; if (now - ft > 1000) { const fps = fr * 1000 / (now - ft); fr = 0; ft = now;
+    if (fps < 28 && renderer.getPixelRatio() > 1.25) { renderer.setPixelRatio(renderer.getPixelRatio() - .5); prU.value = renderer.getPixelRatio(); layout(); } }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ---------- screens (3D flip) ---------- */
+const it = (tex, name, sub, right = '') => `<div class="it"><canvas data-tex="${tex}"></canvas><div class="t"><b>${name}</b><small>${sub}</small></div>${right}</div>`;
+const tg = on => `<span class="tg${on ? ' on' : ''}">${on ? 'ON' : 'OFF'}</span>`;
+const sld = (label, v, min, max, unit) => `<div class="sld" data-min="${min}" data-max="${max}" data-v="${v}" data-unit="${unit}" data-label="${label}"><i></i><span></span></div>`;
+const S = (icon, title, body, foot = '') => `<div class="hd"><canvas data-icon="${icon}"></canvas>${title}<button class="x" data-close>X</button></div><div class="lst">${body}</div>${foot ? `<div class="row">${foot}</div>` : ''}`;
+const SCREENS = {
+  settings: S('gear', 'SETTINGS', `${sld('RAM', 4, 1, 12, ' GB')}${sld('Render Distance', 12, 2, 32, ' chunks')}${sld('FOV', 72, 30, 110, '')}${sld('Music', 70, 0, 100, '%')}
+    ${it('cherry_leaves', 'Leaf animation', 'Cherry leaves sway in the wind', tg(1))}${it('petals', 'Falling petals', 'Pink petal particles', tg(1))}${it('stone', 'Quality', 'Ultra 4K / Fancy 2K / Fast HD', '<span class="tg on" id="qbtn">ULTRA</span>')}`),
+  versions: S('block', 'VERSIONS', [['cherry_grass_side', 'Fabric 1.21.4', 'Installed · Cloud Client', 'PLAY'], ['cherry_grass_side', '1.21.4', 'Release · Installed', 'PLAY'], ['snow', '26.3 Snapshot', 'Snapshot', 'GET'], ['sand', '1.21.1', 'Release', 'GET'], ['cherry_log', '1.20.6', 'Release', 'GET'], ['stone', '1.8.9', 'PvP classic', 'GET']].map(([a, b, c, x]) => it(a, b, c, `<span class="tg on">${x}</span>`)).join(''),
+    '<button class="btn">Release</button><button class="btn">Fabric</button><button class="btn">Forge</button>'),
+  mods: S('puzzle', 'MODS', [['iron_ore', 'Sodium', 'Rendering', 1], ['diamond_ore', 'Iris Shaders', 'Shaders', 1], ['oak_planks', 'Mod Menu', 'UI', 1], ['cherry_grass_side', 'Lithium', 'Performance', 1], ['coal_ore', 'Zoomify', 'Utility', 0], ['cherry_log', 'Account Switcher', 'Cloud Client', 1]].map(([a, b, c, o]) => it(a, b, c, tg(o))).join(''), '<button class="btn">Browse Modrinth</button><button class="btn">Open Folder</button>'),
+  skins: S('shirt', 'SKINS', [['oak_planks', 'Default', 'Classic · Active'], ['cherry_leaves', 'Sakura', 'Slim'], ['diamond_ore', 'Diamond Knight', 'Classic']].map(r => it(...r)).join(''), '<button class="btn">Upload Skin</button><button class="btn">Apply</button>'),
+  servers: S('globe', 'SERVERS', [['cherry_grass_side', 'Hypixel', 'mc.hypixel.net · 52,318 online'], ['diamond_ore', 'Cloud SMP', 'Friends · 12 online'], ['cherry_leaves', 'Sakura SMP', '3 online'], ['snow', 'Bedwars EU', '9,120 online']].map(r => it(...r, '<span class="tg on">JOIN</span>')).join(''), '<button class="btn">Add Server</button><button class="btn">Direct Connect</button>'),
+  music: S('note', 'MUSIC', [['poppy', 'C418 - Sweden', 'Playing'], ['cherry_leaves', 'Aaron Cherof - A Familiar Room', 'Cherry grove'], ['snow', 'C418 - Subwoofer Lullaby', 'Night'], ['dandelion', 'Lena Raine - Pigstep', 'Nether']].map(r => it(...r)).join(''), '<button class="btn">◀◀</button><button class="btn" id="mp">PAUSE</button><button class="btn">▶▶</button>'),
+  shaders: S('sun', 'SHADERS', [['diamond_ore', 'Complementary Reimagined', 'Ultra', 1], ['snow', 'BSL Shaders', 'High', 0], ['cherry_grass_top', 'Sildur\'s Vibrant', 'Medium', 0], ['stone', 'Off', 'Vanilla', 0]].map(([a, b, c, o]) => it(a, b, c, tg(o))).join('')),
+  shots: S('picture', 'SCREENSHOTS', [['cherry_leaves', '2026-11-23_18.20.11.png', '2560 x 1440'], ['sand', '2026-11-22_21.04.55.png', '2560 x 1440'], ['snow', '2026-11-20_09.12.03.png', '1920 x 1080']].map(r => it(...r)).join(''), '<button class="btn">Open Folder</button>'),
+  console: S('terminal', 'CONSOLE', `<div class="log">[18:20:01] [main/INFO]: Loading Minecraft 1.21.4 with Fabric Loader 0.16.10
+[18:20:02] [main/INFO]: Loading 38 mods
+[18:20:03] [Render thread/INFO]: Sodium renderer active
+[18:20:04] [main/INFO]: Backend library: LWJGL version 3.3.3
+[18:20:05] [Render thread/INFO]: Sound engine started
+[18:20:07] [Render thread/INFO]: Cloud_OP joined the game</div>`, '<button class="btn">Copy Log</button>'),
+  files: S('folder', 'FILES', [['oak_planks', 'mods/', '38 files'], ['cherry_leaves', 'resourcepacks/', '4 packs'], ['diamond_ore', 'shaderpacks/', '3 packs'], ['stone', 'saves/', '4 worlds'], ['sand', 'screenshots/', '27 images']].map(r => it(...r)).join('')),
+  accounts: S('user', 'ACCOUNTS', [it('cherry_log', 'Cloud_OP', 'Microsoft · Active', '<span class="tg on">●</span>'), it('oak_planks', 'Builder_99', 'Offline'), it('stone', 'PvP_Alt', 'Microsoft')].join(''), '<button class="btn">+ Microsoft</button><button class="btn">+ Offline</button>'),
+};
+for (const [k, html] of Object.entries(SCREENS)) { const s = document.createElement('section'); s.className = 'box scr'; s.dataset.s = k; s.innerHTML = html; tilt.appendChild(s); }
+paint(tilt);
+function paintSld(el) { const min = +el.dataset.min, max = +el.dataset.max, v = +el.dataset.v, k = (v - min) / (max - min);
+  el.querySelector('i').style.left = `calc(${k * 100}% - ${k * 14}px)`; el.querySelector('span').textContent = `${el.dataset.label}: ${v}${el.dataset.unit}`; }
+$$('.sld').forEach(el => { paintSld(el); const set_ = e => { const r = el.getBoundingClientRect(), portrait = innerHeight > innerWidth;
+  const k = portrait ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width, min = +el.dataset.min, max = +el.dataset.max;
+  el.dataset.v = Math.round(min + Math.min(1, Math.max(0, k)) * (max - min)); paintSld(el); if (el.dataset.label === 'FOV') { camera.fov = +el.dataset.v; camera.updateProjectionMatrix(); } };
+  el.addEventListener('pointerdown', e => { set_(e); const mv = ev => set_(ev), up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); }; addEventListener('pointermove', mv); addEventListener('pointerup', up); }); });
+let cur = null, busy = false;
+function show(n) {
+  if (busy) return; const b = n && document.querySelector(`.scr[data-s="${n}"]`); const a = cur && document.querySelector(`.scr[data-s="${cur}"]`);
+  if (n === cur) n = null; busy = true;
+  $$('.left .ib').forEach(x => x.classList.toggle('on', !!n && x.dataset.go === n));
+  const open = () => { if (n && b) { b.classList.add('show', 'in'); setTimeout(() => b.classList.remove('in'), 460); } cur = n; busy = false; };
+  if (a) { a.classList.remove('show', 'in'); a.classList.add('out'); setTimeout(() => { a.classList.remove('out'); open(); }, 230); } else open();
+}
+const QL = [['ULTRA', MAXPR], ['FANCY', Math.min(MAXPR, 2)], ['FAST', 1]]; let qi = 0;
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-close]')) return show(null);
+  const t = e.target.closest('.tg'); if (t && t.id === 'qbtn') { qi = (qi + 1) % 3; renderer.setPixelRatio(QL[qi][1]); prU.value = QL[qi][1]; layout(); t.textContent = QL[qi][0]; return; }
+  if (t && (t.textContent === 'ON' || t.textContent === 'OFF')) { const on = t.textContent === 'OFF'; t.textContent = on ? 'ON' : 'OFF'; t.classList.toggle('on', on);
+    const name = t.closest('.it')?.querySelector('b')?.textContent; if (name === 'Falling petals') petals.visible = on; if (name === 'Leaf animation') leafAnim = on; return; }
+  const row = e.target.closest('.it'); if (row) row.parentElement.querySelectorAll('.it').forEach(x => x.classList.toggle('sel', x === row));
+  const go = e.target.closest('[data-go]'); if (go) return show(go.dataset.go);
+  if (e.target.id === 'play') { const p = $('#play'); p.textContent = 'LAUNCHING'; p.style.letterSpacing = '2px'; setTimeout(() => { p.textContent = 'PLAY'; p.style.letterSpacing = ''; }, 2200); }
+  if (e.target.id === 'mp') e.target.textContent = e.target.textContent === 'PAUSE' ? 'PLAY' : 'PAUSE';
+});
+window.__nem = { show, renderer };
+})();
+</script>
+</body>
+</html>
