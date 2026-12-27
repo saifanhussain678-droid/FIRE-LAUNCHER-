@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Animated Glass Minecraft Theme — Preview</title>
+<style>
+  :root{
+    --glass: rgba(255,255,255,.09);
+    --glass-strong: rgba(255,255,255,.14);
+    --stroke: rgba(255,255,255,.22);
+    --text: #f4f8ff;
+    --muted: rgba(235,242,255,.66);
+    --emerald: #3ddc84;
+    --emerald-d: #1f9d58;
+    --accent: #7cc4ff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;background:#000;color:var(--text);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif}
+
+  /* ---------- animated world ---------- */
+  #world{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;z-index:0}
+  .vignette{position:fixed;inset:0;z-index:1;pointer-events:none;
+    background:radial-gradient(ellipse at 50% 40%,transparent 45%,rgba(0,0,0,.55) 100%)}
+
+  /* floating 3D blocks */
+  .cube-wrap{position:fixed;z-index:2;pointer-events:none;perspective:700px}
+  .cube{position:relative;transform-style:preserve-3d;animation:spin 14s linear infinite}
+  .cube .f{position:absolute;inset:0;background-size:cover;image-rendering:pixelated;
+    box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+  .float{animation:bob 5s ease-in-out infinite}
+  @keyframes spin{from{transform:rotateX(-22deg) rotateY(0)}to{transform:rotateX(-22deg) rotateY(360deg)}}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-18px)}}
+
+  /* ---------- glass UI ---------- */
+  #ui{position:relative;z-index:3;height:100%;display:flex;flex-direction:column;gap:14px;
+    padding:max(14px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 14px max(18px,env(safe-area-inset-left))}
+
+  .glass{position:relative;background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.05));
+    border:1px solid var(--stroke);border-radius:22px;
+    backdrop-filter:blur(18px) saturate(170%);-webkit-backdrop-filter:blur(18px) saturate(170%);
+    box-shadow:0 10px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(255,255,255,.05);
+    overflow:hidden}
+  /* moving sheen on every glass panel */
+  .glass::before{content:"";position:absolute;inset:-60%;pointer-events:none;
+    background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.16) 50%,transparent 58%);
+    animation:sheen 7s ease-in-out infinite;transform:translateX(-60%)}
+  @keyframes sheen{0%{transform:translateX(-60%)}55%,100%{transform:translateX(60%)}}
+  /* animated rim light */
+  .glass::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+    background:conic-gradient(from var(--ang,0deg),transparent 0 70%,rgba(124,196,255,.9) 80%,rgba(61,220,132,.9) 88%,transparent 96%);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;mask-composite:exclude;animation:rim 6s linear infinite;opacity:.8}
+  @property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}
+  @keyframes rim{to{--ang:360deg}}
+
+  /* top bar */
+  .top{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:999px}
+  .acc{display:flex;align-items:center;gap:10px;padding:4px 14px 4px 4px;border-radius:999px;background:rgba(0,0,0,.22)}
+  .acc canvas{width:36px;height:36px;border-radius:10px;image-rendering:pixelated;box-shadow:0 0 0 2px rgba(255,255,255,.35)}
+  .acc b{font-size:14px;display:block}
+  .acc small{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:5px}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--emerald);box-shadow:0 0 8px var(--emerald);animation:pulse 1.8s infinite}
+  @keyframes pulse{50%{opacity:.35}}
+  .nav{display:flex;gap:6px;margin:0 auto;overflow-x:auto;scrollbar-width:none}
+  .nav::-webkit-scrollbar{display:none}
+  .nav button{border:0;color:var(--text);background:transparent;font:600 13px inherit;font-family:inherit;
+    padding:9px 16px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:.25s}
+  .nav button:hover{background:rgba(255,255,255,.1)}
+  .nav button.on{background:rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 4px 14px rgba(0,0,0,.25)}
+  .icon-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--stroke);background:rgba(255,255,255,.08);
+    color:var(--text);display:grid;place-items:center;cursor:pointer;font-size:17px}
+
+  /* main grid */
+  .main{flex:1;display:grid;grid-template-columns:1.25fr 1fr;gap:14px;min-height:0}
+  .hero{padding:26px;display:flex;flex-direction:column;justify-content:flex-end;gap:16px}
+  .eyebrow{font-size:11px;letter-spacing:.22em;color:var(--muted);font-weight:700}
+  .hero h1{font-size:clamp(26px,4vw,44px);line-height:1.05;font-weight:800;
+    text-shadow:0 4px 24px rgba(0,0,0,.45)}
+  .hero h1 span{background:linear-gradient(90deg,#b8f5d0,#7cc4ff,#e2c6ff,#b8f5d0);background-size:300% 100%;
+    -webkit-background-clip:text;background-clip:text;color:transparent;animation:flow 6s linear infinite}
+  @keyframes flow{to{background-position:300% 0}}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{font-size:12px;font-weight:600;padding:7px 12px;border-radius:999px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.14)}
+  .play-row{display:flex;gap:12px;align-items:stretch}
+  .ver{flex:1;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:16px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14);cursor:pointer}
+  .ver canvas{width:38px;height:38px;image-rendering:pixelated;border-radius:6px}
+  .ver b{display:block;font-size:15px}.ver small{color:var(--muted);font-size:12px}
+  .play{position:relative;overflow:hidden;border:0;cursor:pointer;min-width:180px;border-radius:16px;
+    font:800 20px inherit;font-family:inherit;letter-spacing:.12em;color:#fff;
+    background:linear-gradient(180deg,#56e89a,var(--emerald-d));
+    box-shadow:0 0 0 1px rgba(255,255,255,.35) inset,0 -4px 0 rgba(0,0,0,.25) inset,0 10px 30px rgba(61,220,132,.45);
+    transition:transform .15s}
+  .play:active{transform:translateY(2px) scale(.98)}
+  .play::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);animation:shine 2.6s infinite}
+  @keyframes shine{60%,100%{left:130%}}
+
+  .side{display:grid;grid-template-rows:auto 1fr auto;gap:14px;min-height:0}
+  .card{padding:16px}
+  .card h3{font-size:12px;letter-spacing:.18em;color:var(--muted);margin-bottom:12px}
+  .srv{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;transition:.2s;cursor:pointer}
+  .srv:hover{background:rgba(255,255,255,.08)}
+  .srv canvas{width:30px;height:30px;border-radius:7px;image-rendering:pixelated}
+  .srv .n{flex:1}.srv b{font-size:13px;display:block}.srv small{font-size:11px;color:var(--muted)}
+  .bars{display:flex;gap:2px;align-items:flex-end;height:14px}
+  .bars i{width:3px;background:var(--emerald);border-radius:1px}
+  .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .tile{aspect-ratio:1/1;max-height:92px;border-radius:16px;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.14);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:11px;font-weight:600;cursor:pointer;transition:.25s}
+  .tile:hover{transform:translateY(-3px);background:rgba(255,255,255,.12)}
+  .tile canvas{width:30px;height:30px;image-rendering:pixelated}
+  .news{display:flex;gap:12px;align-items:center}
+  .news canvas{width:64px;height:64px;border-radius:12px;image-rendering:pixelated;flex:none}
+  .news b{font-size:14px}.news p{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.4}
+
+  /* theme dock */
+  .dock{display:flex;gap:8px;align-items:center;padding:8px;border-radius:999px;align-self:center}
+  .dock span{font-size:11px;color:var(--muted);padding:0 6px 0 10px;letter-spacing:.14em;font-weight:700}
+  .dock button{border:0;color:var(--text);background:rgba(255,255,255,.06);font:600 12px inherit;font-family:inherit;padding:8px 14px;border-radius:999px;cursor:pointer}
+  .dock button.on{background:rgba(255,255,255,.24)}
+
+  @media (max-width:760px){
+    html,body{overflow:auto}
+    #ui{height:auto;min-height:100%}
+    .main{grid-template-columns:1fr}
+    .hero{min-height:300px}
+    .nav{display:none}
+    .play-row{flex-direction:column}
+    .play{min-height:58px}
+    .dock{flex-wrap:wrap;justify-content:center;border-radius:22px}
+  }
+</style>
+</head>
+<body>
+<canvas id="world"></canvas>
+<div class="vignette"></div>
+
+<div class="cube-wrap float" style="left:46%;top:16%;animation-delay:-1s"><div class="cube" id="cubeA"></div></div>
+<div class="cube-wrap float" style="left:6%;top:58%;animation-delay:-3s"><div class="cube" id="cubeB" style="animation-duration:18s"></div></div>
+
+<div id="ui">
+  <header class="glass top">
+    <div class="acc"><canvas id="head" width="8" height="8"></canvas>
+      <div><b>Cloud_OP</b><small><i class="dot"></i>Online · Ready</small></div></div>
+    <nav class="nav">
+      <button class="on">Home</button><button>Versions</button><button>Mods</button>
+      <button>Skins</button><button>Music</button><button>Settings</button>
+    </nav>
+    <button class="icon-btn" title="Settings">⚙</button>
+  </header>
+
+  <section class="main">
+    <div class="glass hero">
+      <div class="eyebrow">READY TO PLAY</div>
+      <h1>Build your <span>world</span><br>through the glass.</h1>
+      <div class="chips"><div class="chip">⚡ 120 FPS</div><div class="chip">🧠 4 GB RAM</div><div class="chip">🌐 Online</div><div class="chip">🎵 C418 — Sweden</div></div>
+      <div class="play-row">
+        <div class="ver"><canvas id="verIcon" width="16" height="16"></canvas>
+          <div><b>Fabric 1.21.4</b><small>Cloud Client · 38 mods</small></div>
+          <span style="margin-left:auto;color:var(--muted)">▾</span></div>
+        <button class="play" id="playBtn">▶ PLAY</button>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="glass card">
+        <h3>SERVERS</h3>
+        <div class="srv"><canvas data-tex="grass" width="16" height="16"></canvas><div class="n"><b>Hypixel</b><small>52,318 online</small></div><div class="bars"><i style="height:5px"></i><i style="height:8px"></i><i style="height:11px"></i><i style="height:14px"></i></div></div>
+        <div class="srv"><canvas data-tex="diamond" width="16" height="16"></canvas><div class="n"><b>Cloud SMP</b><small>Friends · 12 online</small></div><div class="bars"><i style="height:5px"></i><i style="height:8px"></i><i style="height:11px"></i><i style="height:14px;opacity:.3"></i></div></div>
+      </div>
+      <div class="glass card news">
+        <canvas id="newsArt" width="16" height="16"></canvas>
+        <div><b>New: Animated Glass Theme</b><p>Live voxel world with a day/night cycle behind frosted glass panels.</p></div>
+      </div>
+      <div class="glass card">
+        <div class="tiles">
+          <div class="tile"><canvas data-tex="log" width="16" height="16"></canvas>Mods</div>
+          <div class="tile"><canvas data-tex="leaves" width="16" height="16"></canvas>Packs</div>
+          <div class="tile"><canvas data-tex="iron" width="16" height="16"></canvas>Shaders</div>
+          <div class="tile"><canvas data-tex="stone" width="16" height="16"></canvas>Worlds</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="glass dock" id="dock">
+    <span>SKY</span>
+    <button data-mode="auto" class="on">Auto cycle</button>
+    <button data-mode="0.30">Day</button>
+    <button data-mode="0.71">Sunset</button>
+    <button data-mode="0.90">Night</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  /* ---------- deterministic noise ---------- */
+  const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+  const hash2 = (x, y, s) => { const v = Math.sin(x * 12.9898 + y * 78.233 + s * 37.719) * 43758.5453; return v - Math.floor(v); };
+  const smooth = t => t * t * (3 - 2 * t);
+  const vnoise = x => { const i = Math.floor(x), f = x - i; return hash(i) + (hash(i + 1) - hash(i)) * smooth(f); };
+
+  /* ---------- 16x16 procedural block textures ---------- */
+  function tex(fn) {
+    const c = document.createElement('canvas'); c.width = c.height = 16;
+    const g = c.getContext('2d');
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const r = hash2(x, y, fn.seed);
+      g.fillStyle = fn(x, y, r); g.fillRect(x, y, 1, 1);
+    }
+    return c;
+  }
+  const shade = (rgb, k) => `rgb(${rgb.map(v => Math.max(0, Math.min(255, v * k | 0))).join(',')})`;
+  const mk = (seed, f) => (f.seed = seed, tex(f));
+  const T = {
+    dirt:   mk(1, (x, y, r) => shade([134, 96, 67], .78 + r * .4)),
+    stone:  mk(2, (x, y, r) => shade([125, 125, 125], .75 + r * .4)),
+    grass:  mk(3, (x, y, r) => y < 3 + (hash2(x, 0, 99) * 2.2 | 0) ? shade([95, 159, 53], .8 + r * .4) : shade([134, 96, 67], .78 + r * .4)),
+    gtop:   mk(4, (x, y, r) => shade([95, 159, 53], .78 + r * .45)),
+    log:    mk(5, (x, y, r) => shade([104, 82, 50], (x % 4 === 0 ? .7 : .95) + r * .25)),
+    leaves: mk(6, (x, y, r) => r < .15 ? 'rgba(0,0,0,0)' : shade([58, 128, 40], .65 + r * .55)),
+    coal:   mk(7, (x, y, r) => (hash2(x, y, 70) > .8 && x % 7 && y % 6) ? shade([30, 30, 30], .8 + r * .4) : shade([125, 125, 125], .75 + r * .4)),
+    iron:   mk(8, (x, y, r) => (hash2(x, y, 80) > .8 && x % 6 && y % 7) ? shade([216, 175, 147], .85 + r * .3) : shade([125, 125, 125], .75 + r * .4)),
+    diamond:mk(9, (x, y, r) => (hash2(x, y, 90) > .78 && x % 5 && y % 5) ? shade([93, 236, 245], .85 + r * .3) : shade([125, 125, 125], .75 + r * .4)),
+    sand:   mk(10,(x, y, r) => shade([219, 207, 163], .85 + r * .25)),
+  };
+
+  /* paint UI icons */
+  const paint = (cv, src) => { const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(src, 0, 0, cv.width, cv.height); };
+  document.querySelectorAll('canvas[data-tex]').forEach(cv => paint(cv, T[cv.dataset.tex]));
+  paint(document.getElementById('verIcon'), T.grass);
+  paint(document.getElementById('newsArt'), T.diamond);
+  // pixel head
+  (() => {
+    const g = document.getElementById('head').getContext('2d');
+    const P = ['HHHHHHHH','HHHHHHHH','HSSSSSSH','SSSSSSSS','SWESSEWS','SSSNNSSS','SSMMMMSS','SSSSSSSS'];
+    const C = { H: '#3b2a1a', S: '#c9946f', W: '#ffffff', E: '#3d5fd1', N: '#9c6a4c', M: '#6b3f2a' };
+    P.forEach((row, y) => [...row].forEach((ch, x) => { g.fillStyle = C[ch]; g.fillRect(x, y, 1, 1); }));
+  })();
+
+  /* floating CSS cubes */
+  function buildCube(el, size, faces) {
+    el.style.width = el.style.height = size + 'px';
+    const h = size / 2;
+    const tf = ['rotateY(0deg)', 'rotateY(90deg)', 'rotateY(180deg)', 'rotateY(-90deg)', 'rotateX(90deg)', 'rotateX(-90deg)'];
+    tf.forEach((t, i) => {
+      const f = document.createElement('div'); f.className = 'f';
+      f.style.backgroundImage = `url(${faces[i].toDataURL()})`;
+      f.style.transform = `${t} translateZ(${h}px)`;
+      if (i === 5) f.style.filter = 'brightness(.6)';
+      else if (i === 1 || i === 3) f.style.filter = 'brightness(.82)';
+      el.appendChild(f);
+    });
+  }
+  const small = Math.min(innerWidth, innerHeight) < 500;
+  buildCube(document.getElementById('cubeA'), small ? 46 : 70, [T.grass, T.grass, T.grass, T.grass, T.gtop, T.dirt]);
+  buildCube(document.getElementById('cubeB'), small ? 34 : 52, Array(6).fill(T.diamond));
+
+  /* ---------- world renderer ---------- */
+  const cv = document.getElementById('world'), g = cv.getContext('2d'), ctx = g;
+  let S = 3; const B0 = 16;                  // screen px per world px, block texture size
+  let W = 0, H = 0;
+  function resize() {
+    S = Math.max(2, Math.round(innerHeight / 210));
+    W = Math.ceil(innerWidth / S); H = Math.ceil(innerHeight / S);
+    cv.width = W; cv.height = H; g.imageSmoothingEnabled = false;
+  }
+  addEventListener('resize', resize); resize();
+
+  const sky = [ // t, top, bottom
+    [0.00, [8, 12, 34],    [24, 34, 78]],
+    [0.20, [64, 92, 170],  [255, 160, 110]],
+    [0.30, [92, 150, 255], [190, 225, 255]],
+    [0.62, [92, 150, 255], [190, 225, 255]],
+    [0.72, [70, 60, 140],  [255, 120, 80]],
+    [0.82, [8, 12, 34],    [24, 34, 78]],
+    [1.00, [8, 12, 34],    [24, 34, 78]],
+  ];
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const mix = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
+  function skyAt(t) {
+    for (let i = 0; i < sky.length - 1; i++) {
+      const [t0, a0, b0] = sky[i], [t1, a1, b1] = sky[i + 1];
+      if (t >= t0 && t <= t1) { const k = smooth((t - t0) / (t1 - t0)); return [mix(a0, a1, k), mix(b0, b1, k)]; }
+    }
+    return [sky[0][1], sky[0][2]];
+  }
+  const rgb = c => `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
+  const nightness = t => { // 0 day .. 1 night
+    if (t > .3 && t < .62) return 0;
+    if (t >= .62 && t < .82) return smooth((t - .62) / .2);
+    if (t >= .82 || t < .12) return 1;
+    return 1 - smooth((t - .12) / .18);
+  };
+
+  const stars = Array.from({ length: 140 }, (_, i) => [hash(i * 3.1), hash(i * 7.7) * .7, hash(i * 1.3)]);
+  const clouds = Array.from({ length: 9 }, (_, i) => ({
+    x: hash(i * 5.5) * 1.6, y: 8 + hash(i * 2.2) * 40,
+    cells: Array.from({ length: 6 + (hash(i) * 6 | 0) }, (_, j) => [j, (hash(i * 13 + j) * 3) | 0, 1 + (hash(i * 17 + j) * 2 | 0)]),
+  }));
+  const motes = Array.from({ length: 46 }, (_, i) => ({ x: hash(i * 9.1), y: hash(i * 4.4), s: .3 + hash(i * 2.9), p: hash(i * 6.6) * 6.28 }));
+
+  function terrainH(col, seed, base, amp) {
+    return base + Math.round((vnoise(col / 22 + seed) * .7 + vnoise(col / 7 + seed * 3) * .3) * amp);
+  }
+
+  function drawFarLayer(scroll, seed, baseRows, amp, color, alpha) {
+    const bs = 8, off = scroll % bs, c0 = Math.floor(scroll / bs);
+    g.fillStyle = color; g.globalAlpha = alpha;
+    for (let i = -1; i <= W / bs + 1; i++) {
+      const h = terrainH(c0 + i, seed, baseRows, amp);
+      g.fillRect(i * bs - off, H - h * bs, bs, h * bs);
+    }
+    g.globalAlpha = 1;
+  }
+
+  const L = document.createElement('canvas'), lg = L.getContext('2d');
+  function drawBlockLayer(scroll, seed, baseRows, amp, dark, treeChance, B) {
+    if (L.width !== W || L.height !== H) { L.width = W; L.height = H; }
+    lg.imageSmoothingEnabled = false; lg.clearRect(0, 0, W, H);
+    const g = lg;
+    const off = ((scroll % B) + B) % B, c0 = Math.floor(scroll / B);
+    for (let i = -2; i <= W / B + 3; i++) {
+      const col = c0 + i, h = terrainH(col, seed, baseRows, amp), x = i * B - off;
+      for (let r = 0; r < h; r++) {
+        const y = H - (r + 1) * B;
+        let t = T.stone;
+        if (r === h - 1) t = T.grass; else if (r >= h - 3) t = T.dirt;
+        else { const o = hash(col * 13.7 + r * 3.1 + seed); if (o > .965) t = T.diamond; else if (o > .92) t = T.iron; else if (o > .86) t = T.coal; }
+        g.drawImage(t, x, y, B, B);
+      }
+      if (treeChance && hash(col * 4.7 + seed) > 1 - treeChance && hash((col - 1) * 4.7 + seed) <= 1 - treeChance && hash((col - 2) * 4.7 + seed) <= 1 - treeChance) {
+        const top = H - h * B, th = 3 + (hash(col) * 2 | 0);
+        for (let k = 0; k < th; k++) g.drawImage(T.log, x, top - (k + 1) * B, B, B);
+        const ly = top - th * B;
+        for (let dy = -2; dy <= 0; dy++) for (let dx = -2; dx <= 2; dx++) {
+          if (dy === -2 && Math.abs(dx) === 2) continue;
+          g.drawImage(T.leaves, x + dx * B, ly + dy * B - B, B, B);
+        }
+        g.drawImage(T.leaves, x, ly - 4 * B, B, B);
+      }
+    }
+    if (dark > 0) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(10,16,40,${dark})`; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
+    ctx.drawImage(L, 0, 0);
+  }
+
+  let mode = 'auto', tod = .34, last = performance.now(), dist = 0;
+  const DAY_LEN = 70; // seconds for full cycle
+
+  document.getElementById('dock').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    document.querySelectorAll('#dock button').forEach(x => x.classList.toggle('on', x === b));
+    mode = b.dataset.mode;
+  });
+  document.getElementById('playBtn').addEventListener('click', () => {
+    const b = document.getElementById('playBtn'); b.textContent = '⏳ LAUNCHING…';
+    setTimeout(() => b.textContent = '▶ PLAY', 1800);
+  });
+
+  function frame(now) {
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    if (mode === 'auto') tod = (tod + dt / DAY_LEN) % 1;
+    else { const target = +mode; let d = target - tod; if (d < -.5) d += 1; if (d > .5) d -= 1; tod = (tod + d * Math.min(1, dt * 2.5) + 1) % 1; }
+    dist += dt * 22;
+    const n = nightness(tod);
+
+    // sky
+    const [top, bot] = skyAt(tod);
+    const grd = g.createLinearGradient(0, 0, 0, H);
+    grd.addColorStop(0, rgb(top)); grd.addColorStop(1, rgb(bot));
+    g.fillStyle = grd; g.fillRect(0, 0, W, H);
+
+    // stars
+    if (n > .05) for (const [sx, sy, sp] of stars) {
+      g.globalAlpha = n * (.5 + .5 * Math.sin(now / 600 + sp * 20));
+      g.fillStyle = '#fff'; g.fillRect((sx * W) | 0, (sy * H) | 0, sp > .85 ? 2 : 1, sp > .85 ? 2 : 1);
+    }
+    g.globalAlpha = 1;
+
+    // sun & moon (square, minecraft style) on an arc
+    const ang = (tod - .25) * Math.PI * 2;
+    const cx = W / 2, cy = H * .78, rx = W * .46, ry = H * .66;
+    const sx = cx + Math.sin(ang) * rx, sy = cy - Math.cos(ang) * ry;
+    const mx = cx - Math.sin(ang) * rx, my = cy + Math.cos(ang) * ry;
+    if (sy < H) {
+      const sg = g.createRadialGradient(sx, sy, 2, sx, sy, 46);
+      sg.addColorStop(0, 'rgba(255,240,180,.55)'); sg.addColorStop(1, 'rgba(255,240,180,0)');
+      g.fillStyle = sg; g.fillRect(sx - 46, sy - 46, 92, 92);
+      g.fillStyle = '#fff7c2'; g.fillRect(sx - 11, sy - 11, 22, 22);
+      g.fillStyle = '#ffe680'; g.fillRect(sx - 7, sy - 7, 14, 14);
+    }
+    if (my < H) {
+      g.fillStyle = 'rgba(200,215,255,.18)'; g.fillRect(mx - 16, my - 16, 32, 32);
+      g.fillStyle = '#e6ecf5'; g.fillRect(mx - 9, my - 9, 18, 18);
+      g.fillStyle = '#b9c2d3'; g.fillRect(mx - 5, my - 4, 4, 4); g.fillRect(mx + 2, my + 2, 3, 3); g.fillRect(mx + 3, my - 6, 2, 2);
+    }
+
+    // clouds
+    for (const c of clouds) {
+      const span = W * 1.6, x = ((c.x * span + dist * .35) % span) - W * .3;
+      g.fillStyle = `rgba(255,255,255,${.75 - n * .45})`;
+      for (const [j, dy, w] of c.cells) g.fillRect(x + j * 10, c.y + dy * 4, 10 * w, 6);
+    }
+
+    // far mountains → mid hills → front blocks
+    const fog = mix(bot, top, .35);
+    drawFarLayer(dist * .15, 11, 7, 10, rgb(mix(fog, [20, 30, 60], .35 + n * .3)), .9);
+    drawFarLayer(dist * .3, 23, 5, 7, rgb(mix(fog, [16, 40, 30], .55 + n * .25)), .95);
+    drawBlockLayer(dist * .55, 37, 6, 5, .32 + n * .3, .16, 8);
+    drawBlockLayer(dist, 51, 2, 2, n * .5, .07, 16);
+
+    // floating motes / fireflies
+    for (const m of motes) {
+      const x = ((m.x * W + Math.sin(now / 1600 + m.p) * 14 + dist * m.s * .2) % W + W) % W;
+      const y = (m.y * H * .9 + Math.cos(now / 2100 + m.p) * 10);
+      const a = .35 + .65 * Math.abs(Math.sin(now / 900 + m.p));
+      g.fillStyle = n > .4 ? `rgba(170,255,120,${a * n})` : `rgba(255,255,255,${a * .55})`;
+      g.fillRect(x | 0, y | 0, m.s > .9 ? 2 : 1, m.s > .9 ? 2 : 1);
+    }
+
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
